@@ -5,7 +5,7 @@
        data-codex-timeline-target="scroller"
        data-action="wheel->codex-timeline#wheel scroll->codex-timeline#scrolled pointerdown->codex-timeline#panStart keydown->codex-timeline#scrollerKey">
     <div class="enc-canvas" data-codex-timeline-target="canvas" data-step="25"
-         style="--span: <%= timeline.span %>; --lanes: <%= timeline.lanes.size %>;">
+         style="--span: <%= timeline.span %>; --lanes: <%= timeline.lanes.size %>; --org-band: <%= timeline.all_org_events.any? ? '30px' : '0px' %>;">
 
       <% timeline.mark_years.each do |year| %>
         <div class="enc-mark <%= timeline.mark_classes(year) %>" style="--y: <%= timeline.offset(year) %>;">
@@ -27,23 +27,26 @@
         <% end %>
       </div>
 
+      <%# Org events (always shown): their own labelled stripe, then icon + caption + attendance rows. %>
+      <% if timeline.all_org_events.any? %>
+        <div class="enc-org" data-codex-timeline-target="org">
+          <div class="enc-org__stripe">
+            <span>Org Events</span>
+            <% if timeline.undated_events.any? %>
+              <small class="enc-org__undated"><%= pluralize(timeline.undated_events.size, "undated event") %> shown at the present line</small>
+            <% end %>
+          </div>
+          <div class="enc-org__items">
+            <% timeline.all_org_events.each do |event| %>
+              <%= render "codex/timeline/org_event", event: event, timeline: timeline %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
       <div class="enc-entries" data-codex-timeline-target="entries">
         <% timeline.entries.each do |entry| %>
           <%= render "codex/timeline/entry", entry: entry, timeline: timeline %>
-        <% end %>
-      </div>
-
-      <div class="enc-org" data-codex-timeline-target="org">
-        <div class="enc-org__stripe"><span>Org Events</span></div>
-        <% timeline.org_events.each do |event| %>
-          <button type="button" class="enc-org-event" style="--y: <%= timeline.org_event_offset(event) %>;"
-                  data-codex-timeline-target="orgEvent"
-                  data-event-id="<%= event.id %>"
-                  data-importance="0"
-                  data-action="click->codex-timeline#openOrgEvent">
-            <span class="enc-org-event__tick" aria-hidden="true"></span>
-            <span class="enc-org-event__label"><%= event.title %> <small><%= timeline.org_event_date_label(event) %></small></span>
-          </button>
         <% end %>
       </div>
     </div>

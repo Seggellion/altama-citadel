@@ -82,7 +82,7 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_nil doc.at_css(".codex-article-view, table.timeline-grid")
   end
 
-  test "renders every visible entry, every overlapping era and the org events overlay" do
+  test "renders every visible entry, every overlapping era and the org events" do
     eras = seed_timeline
     Event.create!(title: "Old conquest", start_date: Time.zone.local(2022, 4, 29, 20), event_type: 1)
     Event.create!(title: "Practice Run", start_date: Time.zone.local(2026, 1, 10, 20))
@@ -90,7 +90,7 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
 
     doc = render_codex(codex_task("timeline"))
 
-    entries = doc.css(".enc-entry")
+    entries = doc.css(".enc-entries .enc-entry")
     assert_equal TimelineEntry.visible.count, entries.size
     assert_equal TimelineEntry.visible.map(&:title), entries.map { |e| e["data-title"] }
     assert_not_includes entries.map { |e| e["data-title"] }, "Draft"
@@ -104,11 +104,10 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_equal eras.map(&:name).sort, doc.css(".enc-era").map { |e| e["data-name"] }.sort
     assert_equal 2, doc.css(".enc-band").size, "one stripe per lane"
 
-    toggle = doc.at_css("input[type=checkbox][data-codex-timeline-target='orgToggle']")
-    assert toggle, "org events toggle"
-    assert_nil toggle["checked"], "org events are off by default"
-    assert_equal ["Old conquest", "Practice Run"], doc.css(".enc-org-event").map { |e| e.at_css(".enc-org-event__label").text.split.first(2).join(" ") }
-    assert_equal 2, doc.css(".enc-org-popups .event-details").size, "join/edit popups stay reachable"
+    assert_nil doc.at_css("[data-codex-timeline-target='orgToggle']"), "org events are no longer behind a toggle"
+    assert_equal ["Old conquest", "Practice Run", "Undated"], doc.css(".enc-entry--org").map { |e| e["data-title"] }
+    assert_match "1 undated event", doc.at_css(".enc-org__stripe").text
+    assert_equal 3, doc.css(".enc-org-popups .event-details").size, "join/edit popups stay reachable"
 
     canvas = doc.at_css(".enc-canvas")
     # Starts at the earliest era (2541) rounded down to 25; ends 10 years after the present / last item.
@@ -116,5 +115,31 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_match "--span: #{expected_span};", canvas["style"]
     assert doc.at_css(".enc-find[hidden] input[data-codex-timeline-target='findInput']"), "Find an Event dialog"
     assert doc.at_css("button[data-action='codex-timeline#openFind']"), "Find an Event button"
+  end
+
+  test "every org event shows by default with its attendee count, and its popup lists the attendees" do
+    past = Event.create!(title: "Daymar Rally", start_date: Time.zone.local(2026, 1, 10, 20), maximum_attendees: 10)
+    upcoming = Event.create!(title: "Next Rally", start_date: 2.months.from_now)
+    pilot = make_user("pilot", rsi_username: "AcePilot")
+    plain = make_user("plainname")
+    EventUser.create!(user: pilot, event: past, ship_fid: "042")
+    EventUser.create!(user: plain, event: past, ship_fid: "043")
+    EventUser.create!(user: pilot, event: upcoming, ship_fid: "042")
+
+    doc = render_codex(codex_task("timeline"))
+
+    org = doc.css(".enc-entry--org")
+    assert_equal Event.timeline_dated.count, org.size
+    rally = org.find { |e| e["data-title"] == "Daymar Rally" }
+    assert_equal "2 attended", rally.at_css(".enc-entry__attendance").text.strip
+    assert_equal "1 signed up", org.find { |e| e["data-title"] == "Next Rally" }.at_css(".enc-entry__attendance").text.strip
+    assert_equal "Jan 10, 2956", rally["data-date"]
+    assert_match "AcePilot", rally["data-caption"], "attendee names are searchable"
+
+    popup = doc.at_css(".enc-org-popups .event-details[data-id='#{past.id}']")
+    assert_match "2 / 10", popup.at_css(".attendee-counter").text
+    names = popup.css(".event-attendees tbody td:last-child").map { |td| td.text.strip }
+    assert_includes names, "AcePilot"
+    assert_includes names, plain.username, "members without an RSI handle are still listed"
   end
 end

@@ -25,9 +25,9 @@
   <%= render "codex/timeline/popup" %>
   <%= render "codex/timeline/find_dialog" %>
 
-  <%# Org event join/leave/edit popups (legacy), opened from the org events band. %>
+  <%# Org event details (attendees, join/leave/edit), opened from the org events band. %>
   <div class="enc-org-popups">
-    <% timeline.org_events.each do |event| %>
+    <% timeline.all_org_events.each do |event| %>
       <div class="event" data-controller="timeline">
         <%= render "codex/timeline_event_popup", event: event %>
       </div>

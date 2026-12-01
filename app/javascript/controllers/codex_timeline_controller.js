@@ -13,7 +13,7 @@ const STORE = "codexTimeline."
 
 export default class extends Controller {
   static targets = ["scroller", "canvas", "entries", "entry", "era", "org", "orgEvent", "readout",
-                    "popup", "findDialog", "findInput", "findResults", "orgToggle"]
+                    "popup", "findDialog", "findInput", "findResults"]
   static values = { start: Number, end: Number, present: Number, prefix: String }
 
   connect() {
@@ -21,10 +21,6 @@ export default class extends Controller {
     this.onDocumentClick = this.documentClick.bind(this)
     document.addEventListener("keydown", this.onDocumentKey)
     document.addEventListener("click", this.onDocumentClick)
-
-    const orgOn = this.load("org") === "1"
-    if (this.hasOrgToggleTarget) this.orgToggleTarget.checked = orgOn
-    this.canvasTarget.classList.toggle("show-org", orgOn)
 
     const ppy = ZOOM_PRESETS.includes(Number(this.load("ppy"))) ? Number(this.load("ppy")) : DEFAULT_PPY
     const saved = parseFloat(this.load("centre"))
@@ -64,10 +60,9 @@ export default class extends Controller {
   }
 
   layout() {
-    const entryRows = this.pack(this.entryTargets)
-    this.canvasTarget.style.setProperty("--entry-rows", entryRows)
-    const orgRows = this.orgOn() ? this.pack(this.orgEventTargets) : 0
-    this.canvasTarget.style.setProperty("--org-rows", orgRows)
+    // Org events always show, in their own rows above the lore entries.
+    this.canvasTarget.style.setProperty("--org-rows", this.pack(this.orgEventTargets))
+    this.canvasTarget.style.setProperty("--entry-rows", this.pack(this.entryTargets))
     this.labelEras()
   }
 
@@ -169,7 +164,7 @@ export default class extends Controller {
 
   // Drag the empty canvas to pan.
   panStart(event) {
-    if (event.button !== 0 || event.target.closest(".enc-entry, .enc-era, .enc-org-event, button, a, input")) return
+    if (event.button !== 0 || event.target.closest(".enc-entry, .enc-era, button, a, input")) return
     const s = this.scrollerTarget
     // Leave the native scrollbar alone.
     const box = s.getBoundingClientRect()
@@ -196,25 +191,25 @@ export default class extends Controller {
     this.pan = null
   }
 
-  // ---- org events overlay ------------------------------------------------------------------
-
-  orgOn() {
-    return this.canvasTarget.classList.contains("show-org")
-  }
-
-  toggleOrg() {
-    const on = this.orgToggleTarget.checked
-    this.canvasTarget.classList.toggle("show-org", on)
-    this.save("org", on ? "1" : "0")
-    this.layout()
-  }
+  // ---- org events ---------------------------------------------------------------------------
 
   openOrgEvent(event) {
     event.stopPropagation()
+    this.showOrgEvent(event.currentTarget.dataset.eventId)
+  }
+
+  orgEventKey(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      this.showOrgEvent(event.currentTarget.dataset.eventId)
+    }
+  }
+
+  // Opens the event's details popup (attendees, join/leave/edit) and closes any other.
+  showOrgEvent(id) {
     this.hidePopup()
-    const id = event.currentTarget.dataset.eventId
     this.element.querySelectorAll(".enc-org-popups .event-details").forEach((popup) => {
-      popup.hidden = popup.dataset.id !== id
+      popup.hidden = popup.dataset.id !== String(id)
     })
   }
 
@@ -273,7 +268,10 @@ export default class extends Controller {
   documentKey(event) {
     if (event.key !== "Escape") return
     if (this.hasFindDialogTarget && !this.findDialogTarget.hidden) this.closeFind()
-    else this.hidePopup()
+    else {
+      this.hidePopup()
+      this.element.querySelectorAll(".enc-org-popups .event-details").forEach((popup) => { popup.hidden = true })
+    }
   }
 
   // ---- Find an Event -----------------------------------------------------------------------
@@ -281,7 +279,8 @@ export default class extends Controller {
   openFind(event) {
     event?.stopPropagation()
     this.hidePopup()
-    this.findIndex ||= this.entryTargets.map((el) => ({
+    // Org events are searchable too (their caption data holds the attendee names).
+    this.findIndex ||= [...this.orgEventTargets, ...this.entryTargets].map((el) => ({
       el,
       year: Number(el.dataset.year),
       title: el.dataset.title || "",
@@ -370,7 +369,8 @@ export default class extends Controller {
       void el.offsetWidth // restart the flash animation
       el.classList.add("is-flash")
       setTimeout(() => el.classList.remove("is-flash"), 1600)
-      this.showPopupFor(el)
+      if (el.dataset.eventId) this.showOrgEvent(el.dataset.eventId)
+      else this.showPopupFor(el)
       el.focus({ preventScroll: true })
     }
     // Wait for the smooth scroll to settle before placing the popup.

@@ -11,11 +11,6 @@
               data-action="codex-timeline#zoomIn">+</button>
     </span>
 
-    <label class="enc-check">
-      <input type="checkbox" data-codex-timeline-target="orgToggle" data-action="change->codex-timeline#toggleOrg">
-      Org events
-    </label>
-
     <% if @current_user&.isAdmin? %>
       <button type="button" class="enc-btn" data-action="click->codex#timeline_popup">New org event&hellip;</button>
     <% end %>

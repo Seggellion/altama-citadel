@@ -6,7 +6,10 @@ module Codex
     FUTURE_MARGIN = 10   # years of empty canvas after the present / last item
     MARK_EVERY = 5       # watermark candidates; the view shows every 5/10/25/50/100 by zoom
 
-    attr_reader :entries, :eras, :org_events, :present_year, :start_year, :end_year
+    # Attendee data the org event items and their join/leave popups read, preloaded once.
+    ORG_EVENT_PRELOADS = [{ event_users: :user }, { event_ships: [:usership, { event_ship_crews: :user }] }].freeze
+
+    attr_reader :entries, :eras, :org_events, :undated_events, :present_year, :start_year, :end_year
 
     # False until the timeline migrations have run on this database (e.g. code deployed before
     # db:migrate). Asks the database directly rather than the schema cache, so it turns true as
@@ -21,7 +24,9 @@ module Codex
     def initialize
       @present_year = Calendar.current_sc_year
       @entries = TimelineEntry.visible.with_attached_icon.includes(:timeline_era, :article).to_a
-      @org_events = Event.timeline_dated.order(:start_date).to_a
+      @org_events = Event.timeline_dated.includes(*ORG_EVENT_PRELOADS).order(:start_date, :id).to_a
+      # Events without a date are still shown, at the present line, so none silently disappear.
+      @undated_events = Event.where(start_date: nil).includes(*ORG_EVENT_PRELOADS).order(:id).to_a
 
       first = [entries.map(&:year).min, TimelineEra.minimum(:start_year),
                org_events.map { |e| org_event_year(e) }.min, present_year].compact.min
@@ -73,18 +78,41 @@ module Codex
       [5, 10, 25, 50, 100].select { |n| (year % n).zero? }.map { |n| "m#{n}" }.join(" ")
     end
 
+    # Every org event shown on the timeline: dated ones in date order, then undated ones.
+    def all_org_events
+      org_events + undated_events
+    end
+
     def org_event_year(event)
-      Calendar.sc_year(event.start_date)
+      event.start_date ? Calendar.sc_year(event.start_date) : present_year
     end
 
     def org_event_offset(event)
+      return offset(present_year) unless event.start_date
+
       local = event.start_date.in_time_zone(Calendar::ZONE)
       offset(org_event_year(event), local.month, local.day)
     end
 
     def org_event_date_label(event)
+      return "Undated" unless event.start_date
+
       local = event.start_date.in_time_zone(Calendar::ZONE)
       "#{Date::ABBR_MONTHNAMES[local.month]} #{local.day}, #{org_event_year(event)}"
+    end
+
+    # Names of everyone on the event: captains who joined, then their crews (preloaded, no queries).
+    def org_event_attendees(event)
+      captains = event.event_users.map(&:user)
+      crew = event.event_ships.flat_map { |ship| ship.event_ship_crews.map(&:user) }
+      (captains + crew).compact.uniq.map { |user| user.rsi_username.presence || user.username }
+    end
+
+    # "12 attended" for past events, "3 signed up" for upcoming ones.
+    def org_event_attendance_label(event)
+      count = org_event_attendees(event).size
+      verb = event.started? ? "attended" : "signed up"
+      "#{count} #{verb}"
     end
   end
 end

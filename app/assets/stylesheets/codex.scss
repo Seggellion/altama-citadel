@@ -820,14 +820,17 @@ $enc-face: #c0c0c0;
     }
   }
   .enc-canvas {
+    // Vertical stack under the era stripes: org events stripe (--org-band, 0 when there are no
+    // events), org event rows, then the lore entry rows. Row counts come from the controller.
     --entries-top: calc(var(--band-top) + var(--lanes, 0) * (var(--band-h) + var(--band-gap)) + 10px);
-    --org-h: 0px;
+    --org-row-h: 124px;
+    --org-items-top: calc(var(--entries-top) + var(--org-band, 0px));
+    --lore-top: calc(var(--org-items-top) + var(--org-rows, 0) * var(--org-row-h));
     position: relative;
     // Trailing half-viewport of space so the present (or any year) can be scrolled to the centre.
     width: calc(var(--span) * var(--ppy, 24px) + 50vw);
     min-height: 100%;
-    height: calc(var(--entries-top) + var(--entry-rows, 0) * var(--row-h) + var(--org-h) + 24px);
-    &.show-org { --org-h: calc(36px + var(--org-rows, 0) * 22px); }
+    height: calc(var(--lore-top) + var(--entry-rows, 0) * var(--row-h) + 24px);
   }
 
   // ---- year watermarks and guide lines (interval follows the zoom: data-step) ----
@@ -916,7 +919,7 @@ $enc-face: #c0c0c0;
     position: absolute;
     left: 0;
     right: 0;
-    top: var(--entries-top);
+    top: var(--lore-top);
     z-index: 2;
   }
   .enc-entry {
@@ -974,58 +977,45 @@ $enc-face: #c0c0c0;
     background: #c0281f;
   }
 
-  // ---- org events overlay (toggle in the footer) ----
+  // ---- org events: always shown, their own stripe and rows above the lore entries ----
   .enc-org {
-    display: none;
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 8px;
-    height: var(--org-h);
+    top: var(--entries-top);
     z-index: 2;
   }
-  .enc-canvas.show-org .enc-org { display: block; }
   .enc-org__stripe {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
     height: 22px;
     background: rgba($enc-stripe, .9);
-    span {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(0, 0, 0, .06);
+    white-space: nowrap;
+    span, small {
       position: sticky;
       left: 8px;
       display: inline-block;
       padding-left: 8px;
+    }
+    span {
       color: $enc-brick;
       font: 13px/22px Georgia, "Times New Roman", serif;
       font-variant: small-caps;
       letter-spacing: .06em;
     }
+    small { color: #6b6b6b; font: italic 10px/22px Arial, Helvetica, sans-serif; }
   }
-  .enc-org-event {
+  .enc-org__items {
     position: absolute;
-    left: calc(var(--y) * var(--ppy));
-    bottom: calc(26px + var(--row, 0) * 22px);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: #000;
-    font: 10px Arial, Helvetica, sans-serif;
-    white-space: nowrap;
-    cursor: pointer;
-    small { color: #5a5a5a; }
-    &:hover, &:focus-visible { color: $enc-blue; text-decoration: underline; outline: none; }
+    left: 0;
+    right: 0;
+    top: calc(var(--org-items-top) - var(--entries-top));
   }
-  .enc-org-event__tick {
-    flex: none;
-    width: 3px;
-    height: 16px;
-    margin-left: -1px;
-    background: #c0281f;
+  .enc-entry--org { top: calc(var(--row, 0) * var(--org-row-h)); }
+  .enc-entry__attendance {
+    margin-top: 2px;
+    color: #7a3e33;
+    font: bold 9px/1.2 Arial, Helvetica, sans-serif;
+    white-space: nowrap;
   }
 
   // ---- shown when the timeline tables are missing (codex/timeline/_unavailable) ----
