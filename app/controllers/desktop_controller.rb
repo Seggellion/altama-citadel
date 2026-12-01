@@ -76,7 +76,6 @@ end
   @traderun_new = TradeRun.new
   @tradesession_new = TradeSession.new
   @all_trade_sessions = TradeSession.all.order(session_date: :desc)
-  @timeline_events = Event.where(event_type:nil)
   @traderun_split_new = TradeRunSplit.new
   @profit_scu_traderuns = []
   @asl_users = User.where.not(asl_number: nil).where.not(id: @current_user.id)

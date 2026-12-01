@@ -1,0 +1,26 @@
+<%
+  icon_url = codex_timeline_icon_url(entry)
+  era = entry.timeline_era
+  tick = icon_url.nil? && entry.importance <= 0
+%>
+<div class="enc-entry<%= ' enc-entry--tick' if tick %>" role="button" tabindex="0"
+     style="--y: <%= timeline.entry_offset(entry) %>; --era: <%= era&.color.presence || '#8a7f6a' %>;"
+     data-codex-timeline-target="entry"
+     data-anchor="<%= tick ? 'start' : 'centre' %>"
+     data-importance="<%= entry.importance %>"
+     data-year="<%= entry.year %>"
+     data-title="<%= entry.title %>"
+     data-date="<%= entry.sc_date_label %>"
+     data-caption="<%= entry.caption %>"
+     data-era="<%= era&.name %>"
+     <% if entry.article_id %>data-article-url="<%= codex_show_article_path(id: entry.article_id) %>"<% end %>
+     data-action="click->codex-timeline#openPopup keydown->codex-timeline#itemKey">
+  <% if tick %>
+    <span class="enc-entry__tick" aria-hidden="true"></span>
+  <% elsif icon_url %>
+    <span class="enc-entry__icon"><img src="<%= icon_url %>" alt="" loading="lazy"></span>
+  <% else %>
+    <span class="enc-entry__icon"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#enc-icon-default"/></svg></span>
+  <% end %>
+  <span class="enc-entry__caption"><%= entry.caption.presence || entry.title %></span>
+</div>

@@ -1,0 +1,10 @@
+<% years = era.ongoing? ? "#{codex_year_label(era.start_year)} to present" : "#{codex_year_label(era.start_year)} to #{codex_year_label(era.end_year)}" %>
+<div class="enc-era" role="button" tabindex="0"
+     style="--y: <%= timeline.era_offset(era) %>; --len: <%= timeline.era_length(era) %>; --era: <%= era.color.presence || '#e8e2cc' %>;"
+     title="<%= era.name %> (<%= years %>)"
+     data-codex-timeline-target="era"
+     data-name="<%= era.name %>"
+     data-title="<%= era.name %>"
+     data-date="<%= years %>"
+     data-caption="<%= era.caption %>"
+     data-action="click->codex-timeline#openPopup keydown->codex-timeline#itemKey"></div>

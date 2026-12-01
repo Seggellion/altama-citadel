@@ -1,0 +1,25 @@
+<div class="enc-footer">
+  <div class="enc-footer__year" data-codex-timeline-target="readout" aria-live="polite">
+    <%= codex_year_label(timeline.present_year) %>
+  </div>
+
+  <div class="enc-footer__controls">
+    <span class="enc-zoom" role="group" aria-label="Zoom">
+      <button type="button" class="enc-btn enc-btn--small" title="Zoom out (Ctrl + wheel)"
+              data-action="codex-timeline#zoomOut">&minus;</button>
+      <button type="button" class="enc-btn enc-btn--small" title="Zoom in (Ctrl + wheel)"
+              data-action="codex-timeline#zoomIn">+</button>
+    </span>
+
+    <label class="enc-check">
+      <input type="checkbox" data-codex-timeline-target="orgToggle" data-action="change->codex-timeline#toggleOrg">
+      Org events
+    </label>
+
+    <% if @current_user&.isAdmin? %>
+      <button type="button" class="enc-btn" data-action="click->codex#timeline_popup">New org event&hellip;</button>
+    <% end %>
+
+    <button type="button" class="enc-btn enc-btn--find" data-action="codex-timeline#openFind">Find an Event&hellip;</button>
+  </div>
+</div>

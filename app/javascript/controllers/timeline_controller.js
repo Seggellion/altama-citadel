@@ -1,40 +1,24 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Org event details popup (codex/_timeline_event_popup): close it and switch between the
+// details and the edit form. Opening is done by codex_timeline#openOrgEvent.
 export default class extends Controller {
+  static targets = ["event_popup", "event_editor", "event_details"]
 
- static targets = ["event_popup", "event_editor", "event_details"]
-connect(){
+  event_popup(event) {
+    event?.preventDefault()
+    this.event_popupTarget.hidden = false
+  }
 
+  close_event_popup(event) {
+    event?.preventDefault()
+    this.event_popupTarget.hidden = true
+  }
 
-}
- event_popup(event){
-  event.target.parentElement.parentElement.style.zIndex = "9001";
-  
-this.event_popupTarget.removeAttribute("hidden");
-this.event_popupTarget.hidden = false;
-localStorage.setItem("scrollPosition", document.querySelector(".timeline-grid").scrollLeft);
-}
-
-close_event_popup(event){
-  localStorage.setItem("scrollPosition", document.querySelector(".timeline-grid").scrollLeft);
-  this.event_popupTarget.hidden = true;
-  this.event_popupTarget.style.zIndex = "1";
-  event.target.parentElement.parentElement.parentElement.style.zIndex = "1";
-}
-
-toggle_edit(event){
-  console.log('test');
-  if(this.event_editorTarget.hasAttribute('hidden')){
-  this.event_editorTarget.hidden = false;
-  this.event_detailsTarget.hidden = true;
-  this.event_editorTarget.removeAttribute("hidden");
-}else{
-  this.event_editorTarget.hidden = true;
-  this.event_detailsTarget.hidden = false;
-  this.event_detailsTarget.removeAttribute("hidden");
-}
-}
-
-
-
+  toggle_edit(event) {
+    event?.preventDefault()
+    const editing = this.event_editorTarget.hidden
+    this.event_editorTarget.hidden = !editing
+    this.event_detailsTarget.hidden = editing
+  }
 }

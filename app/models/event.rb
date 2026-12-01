@@ -12,27 +12,10 @@ class Event < ApplicationRecord
             EventSeries.find_by_id(self.event_series_id)&.title
         end
 
-        # Timeline columns: one per year from the earliest to the latest dated event.
-        # Events without a start_date cannot be placed on the timeline and are ignored.
+        # Events that can be placed on the Codex timeline's org events band (every event_type;
+        # events without a start_date are left off).
         def self.timeline_dated
             where.not(start_date: nil)
-        end
-
-        def self.timeline_first_year
-            (timeline_dated.minimum(:start_date) || Time.current).year
-        end
-
-        def self.timeline_last_year
-            (timeline_dated.maximum(:start_date) || Time.current).year
-        end
-
-        # Events (of every event_type) whose start_date falls in the column at year_index,
-        # where index 0 is timeline_first_year. first_year may be passed to avoid re-querying.
-        def self.timeline_events(year_index, first_year = timeline_first_year)
-            year = first_year + year_index
-            timeline_dated
-                .where(start_date: Time.zone.local(year).all_year)
-                .order(start_date: :asc)
         end
 
         def toggle_open
@@ -41,10 +24,6 @@ class Event < ApplicationRecord
             else
                 self.update!(open:false)
             end
-        end
-
-        def self.totalYears
-            timeline_last_year - timeline_first_year + 1
         end
 
         def started?

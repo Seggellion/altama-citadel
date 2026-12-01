@@ -33,21 +33,62 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_equal "article|", task.reload.state
   end
 
-  test "the timeline renders for a legacy appended state and shows every dated event" do
-    Event.create!(title: "Old conquest", start_date: Time.zone.local(2022, 4, 29), event_type: 1)
-    Event.create!(title: "Practice Run", start_date: Time.zone.local(2026, 1, 10))
-    Event.create!(title: "Undated", start_date: nil)
-    task = codex_task("article|12,timeline")
-
+  def render_codex(task)
     html = ApplicationController.render(partial: "desktop/apps/codex",
                                         locals: { task: task },
                                         assigns: { current_user: @user })
-    doc = Nokogiri::HTML.fragment(html)
+    Nokogiri::HTML.fragment(html)
+  end
 
-    assert doc.at_css("table.timeline-grid"), "timeline table rendered"
-    years = doc.css(".timeline-header").map { |h| h.text.strip }
-    assert_equal (2022..2026).map(&:to_s), years
-    titles = doc.css(".event > span").map { |s| s.text.strip }
-    assert_equal ["Old conquest", "Practice Run"], titles
+  def seed_timeline
+    messer = TimelineEra.create!(slug: "messer", name: "Messer Era", start_year: 2546, end_year: 2792, color: "#a88f8f")
+    modern = TimelineEra.create!(slug: "modern", name: "Modern Empire", start_year: 2792)
+    tevarin = TimelineEra.create!(slug: "tevarin", name: "Tevarin Wars", start_year: 2541, end_year: 2610, lane: 1)
+    TimelineEntry.create!(title: "Ivar Messer becomes Imperator", caption: "Messer takes power", year: 2546,
+                          timeline_era: messer, importance: 3)
+    TimelineEntry.create!(title: "Messers overthrown", year: 2792, month: 3, timeline_era: modern)
+    TimelineEntry.create!(title: "Minor point event", year: 2800, importance: 0)
+    TimelineEntry.create!(title: "Draft", year: 2900, published: false)
+    [messer, modern, tevarin]
+  end
+
+  test "the timeline renders for a legacy appended state" do
+    seed_timeline
+    doc = render_codex(codex_task("article|12,timeline"))
+    assert doc.at_css(".enc-timeline[data-controller='codex-timeline']"), "Encarta timeline rendered"
+    assert_nil doc.at_css(".codex-article-view, table.timeline-grid")
+  end
+
+  test "renders every visible entry, every overlapping era and the org events overlay" do
+    eras = seed_timeline
+    Event.create!(title: "Old conquest", start_date: Time.zone.local(2022, 4, 29, 20), event_type: 1)
+    Event.create!(title: "Practice Run", start_date: Time.zone.local(2026, 1, 10, 20))
+    Event.create!(title: "Undated", start_date: nil)
+
+    doc = render_codex(codex_task("timeline"))
+
+    entries = doc.css(".enc-entry")
+    assert_equal TimelineEntry.visible.count, entries.size
+    assert_equal TimelineEntry.visible.map(&:title), entries.map { |e| e["data-title"] }
+    assert_not_includes entries.map { |e| e["data-title"] }, "Draft"
+    assert_equal ["Mar 2792"], entries.select { |e| e["data-title"] == "Messers overthrown" }.map { |e| e["data-date"] }
+    assert entries.find { |e| e["data-title"] == "Minor point event" }.at_css(".enc-entry__tick"), "icon-less minor event is a tick"
+    assert entries.find { |e| e["data-title"] == "Ivar Messer becomes Imperator" }.at_css("svg use[href='#enc-icon-default']")
+
+    assert_equal eras.map(&:name).sort, doc.css(".enc-era").map { |e| e["data-name"] }.sort
+    assert_equal 2, doc.css(".enc-band").size, "one stripe per lane"
+
+    toggle = doc.at_css("input[type=checkbox][data-codex-timeline-target='orgToggle']")
+    assert toggle, "org events toggle"
+    assert_nil toggle["checked"], "org events are off by default"
+    assert_equal ["Old conquest", "Practice Run"], doc.css(".enc-org-event").map { |e| e.at_css(".enc-org-event__label").text.split.first(2).join(" ") }
+    assert_equal 2, doc.css(".enc-org-popups .event-details").size, "join/edit popups stay reachable"
+
+    canvas = doc.at_css(".enc-canvas")
+    # Starts at the earliest era (2541) rounded down to 25; ends 10 years after the present / last item.
+    expected_span = [Codex::Calendar.current_sc_year, 2956].max + 10 - 2525
+    assert_match "--span: #{expected_span};", canvas["style"]
+    assert doc.at_css(".enc-find[hidden] input[data-codex-timeline-target='findInput']"), "Find an Event dialog"
+    assert doc.at_css("button[data-action='codex-timeline#openFind']"), "Find an Event button"
   end
 end

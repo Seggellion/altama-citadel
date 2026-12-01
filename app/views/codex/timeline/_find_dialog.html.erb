@@ -1,0 +1,20 @@
+<div class="enc-find" role="dialog" aria-modal="true" aria-labelledby="enc-find-title" hidden
+     data-codex-timeline-target="findDialog">
+  <div class="enc-find__titlebar">
+    <span id="enc-find-title">Find an Event</span>
+    <button type="button" class="enc-find__close" title="Close" data-action="codex-timeline#closeFind">&#10005;</button>
+  </div>
+  <div class="enc-find__body">
+    <label class="enc-find__label" for="enc-find-input">Type a word, or a year to go to:</label>
+    <input type="text" id="enc-find-input" class="enc-find__input" autocomplete="off" spellcheck="false"
+           role="combobox" aria-controls="enc-find-results" aria-expanded="true"
+           data-codex-timeline-target="findInput"
+           data-action="input->codex-timeline#filterFind keydown->codex-timeline#findKey">
+    <ul class="enc-find__results" id="enc-find-results" role="listbox"
+        data-codex-timeline-target="findResults"></ul>
+    <div class="enc-find__buttons">
+      <button type="button" class="enc-btn enc-btn--default" data-action="codex-timeline#chooseFind">Go To</button>
+      <button type="button" class="enc-btn" data-action="codex-timeline#closeFind">Cancel</button>
+    </div>
+  </div>
+</div>

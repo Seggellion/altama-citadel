@@ -1,73 +1,37 @@
-<%= render '/codex/timeline_header' %>
-<style>
-.timeline-header{
-    height:15px;
-    border-bottom:1px solid grey;
-}
-.timeline-grid td{
-    border-left:1px solid black;
-}
-.timeline-events{
-    height:70vh;
-}
-.timeline-grid{
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-}
-</style>
+<%# Encarta-style horizontally scrolling timeline. Data: Codex::Timeline (eras, entries, org events). %>
+<% timeline = Codex::Timeline.new %>
+<div class="enc-timeline"
+     data-controller="codex-timeline"
+     data-codex-timeline-start-value="<%= timeline.start_year %>"
+     data-codex-timeline-end-value="<%= timeline.end_year %>"
+     data-codex-timeline-present-value="<%= timeline.present_year %>"
+     data-codex-timeline-prefix-value="<%= CodexTimelineHelper::YEAR_PREFIX %>">
 
-<div class="timeline-main">
-<%# one column per year, from the earliest to the latest dated event %>
-<% timeline_first_year = Event.timeline_first_year %>
-<table class="timeline-grid">
-<tr>
-<% Event.totalYears.times do |i| %>
-<td>
-<div class="timeline-header">
-<%= timeline_first_year + i %>
-</div>
-<div class="timeline-events">
+  <div class="enc-titlebar">
+    <span class="enc-titlebar__menu" aria-hidden="true">&#9662;</span>
+    <span class="enc-titlebar__title">TIMELINE</span>
+    <span class="enc-titlebar__buttons">
+      <button type="button" class="enc-titlebar__btn" title="Go to the beginning"
+              data-action="codex-timeline#jumpStart">|&#9664;</button>
+      <%= link_to "✕", close_codex_window_path, class: "enc-titlebar__btn", title: "Close" %>
+    </span>
+  </div>
 
-<% Event.timeline_events(i, timeline_first_year).each do |event| %>
-    <%= render '/codex/timeline_card', event:event %>
-<% end %>
+  <%= render "codex/timeline/canvas", timeline: timeline %>
+  <%= render "codex/timeline/footer", timeline: timeline %>
+  <%= render "codex/timeline/popup" %>
+  <%= render "codex/timeline/find_dialog" %>
 
-</div>
-</td>
+  <%# Org event join/leave/edit popups (legacy), opened from the org events band. %>
+  <div class="enc-org-popups">
+    <% timeline.org_events.each do |event| %>
+      <div class="event" data-controller="timeline">
+        <%= render "codex/timeline_event_popup", event: event %>
+      </div>
     <% end %>
-</tr>
-</table>
-
-
-
-    
+  </div>
 </div>
 
-<div class="timeline-footer">
-<div class="timeline-button-container">
-<% if @current_user.isAdmin? %>
-    <a href="#" class="timeline-button"  data-action="click->codex#timeline_popup">
-        Create new event
-    </a>
+<% if @current_user&.isAdmin? %>
+  <%= render "codex/popup_forms" %>
 <% end %>
-</div>
-
-<%= render '/codex/popup_forms' %>
-
-<script>
-(function() {
-    var grid = document.querySelector(".timeline-grid");
-    if (!grid) return;
-
-    // Restore the saved position; with nothing saved, start at the newest (rightmost) year.
-    var saved = localStorage.getItem("scrollPosition");
-    grid.scrollLeft = saved === null ? grid.scrollWidth : Number(saved);
-
-    window.addEventListener("beforeunload", function() {
-        var current = document.querySelector(".timeline-grid");
-        if (current) localStorage.setItem("scrollPosition", current.scrollLeft);
-    });
-})();
-</script>
-

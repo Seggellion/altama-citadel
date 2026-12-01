@@ -1,0 +1,71 @@
+<div class="enc-viewport">
+  <div class="enc-emblem" aria-hidden="true"></div>
+
+  <div class="enc-scroller" tabindex="0" aria-label="Timeline"
+       data-codex-timeline-target="scroller"
+       data-action="wheel->codex-timeline#wheel scroll->codex-timeline#scrolled pointerdown->codex-timeline#panStart keydown->codex-timeline#scrollerKey">
+    <div class="enc-canvas" data-codex-timeline-target="canvas" data-step="25"
+         style="--span: <%= timeline.span %>; --lanes: <%= timeline.lanes.size %>;">
+
+      <svg class="enc-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="enc-icon-shade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".25"/>
+          </linearGradient>
+        </defs>
+        <symbol id="enc-icon-default" viewBox="0 0 56 56">
+          <rect width="56" height="56" fill="currentColor"/>
+          <rect width="56" height="56" fill="url(#enc-icon-shade)"/>
+          <circle cx="11" cy="12" r="1.4" fill="#fff"/>
+          <circle cx="45" cy="9" r="1.8" fill="#fff"/>
+          <circle cx="47" cy="44" r="1.2" fill="#fff"/>
+          <circle cx="27" cy="30" r="11" fill="#fff" fill-opacity=".9"/>
+          <circle cx="23" cy="26" r="11" fill="currentColor" fill-opacity=".35"/>
+          <ellipse cx="27" cy="30" rx="21" ry="5.5" fill="none" stroke="#fff" stroke-width="2.2"
+                   transform="rotate(-16 27 30)"/>
+        </symbol>
+      </svg>
+
+      <% timeline.mark_years.each do |year| %>
+        <div class="enc-mark <%= timeline.mark_classes(year) %>" style="--y: <%= timeline.offset(year) %>;">
+          <span class="enc-mark__label"><%= codex_year_watermark(year) %></span>
+        </div>
+      <% end %>
+
+      <div class="enc-present" style="--y: <%= timeline.offset(timeline.present_year) %>;">
+        <span>Present</span>
+      </div>
+
+      <div class="enc-bands">
+        <% timeline.lanes.each_with_index do |lane, index| %>
+          <div class="enc-band" style="--lane: <%= index %>;">
+            <% timeline.eras_in_lane(lane).each do |era| %>
+              <%= render "codex/timeline/era_band", era: era, timeline: timeline %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="enc-entries" data-codex-timeline-target="entries">
+        <% timeline.entries.each do |entry| %>
+          <%= render "codex/timeline/entry", entry: entry, timeline: timeline %>
+        <% end %>
+      </div>
+
+      <div class="enc-org" data-codex-timeline-target="org">
+        <div class="enc-org__stripe"><span>Org Events</span></div>
+        <% timeline.org_events.each do |event| %>
+          <button type="button" class="enc-org-event" style="--y: <%= timeline.org_event_offset(event) %>;"
+                  data-codex-timeline-target="orgEvent"
+                  data-event-id="<%= event.id %>"
+                  data-importance="0"
+                  data-action="click->codex-timeline#openOrgEvent">
+            <span class="enc-org-event__tick" aria-hidden="true"></span>
+            <span class="enc-org-event__label"><%= event.title %> <small><%= timeline.org_event_date_label(event) %></small></span>
+          </button>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>
