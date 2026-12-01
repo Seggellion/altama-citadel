@@ -12,11 +12,11 @@ connect(){
   
 this.event_popupTarget.removeAttribute("hidden");
 this.event_popupTarget.hidden = false;
-localStorage.setItem("scrollPositon", document.querySelector(".timeline-grid").scrollLeft);
+localStorage.setItem("scrollPosition", document.querySelector(".timeline-grid").scrollLeft);
 }
 
-close_event_popup(event){  
-  localStorage.setItem("scrollPositon", document.querySelector(".timeline-grid").scrollLeft);
+close_event_popup(event){
+  localStorage.setItem("scrollPosition", document.querySelector(".timeline-grid").scrollLeft);
   this.event_popupTarget.hidden = true;
   this.event_popupTarget.style.zIndex = "1";
   event.target.parentElement.parentElement.parentElement.style.zIndex = "1";

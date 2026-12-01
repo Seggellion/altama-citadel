@@ -18,21 +18,19 @@
 </style>
 
 <div class="timeline-main">
-<%# array has to get the last event date to add to the timeline  %>
-<%# event has to match the current year to display all events in one column  %>
+<%# one column per year, from the earliest to the latest dated event %>
+<% timeline_first_year = Event.timeline_first_year %>
 <table class="timeline-grid">
 <tr>
 <% Event.totalYears.times do |i| %>
 <td>
 <div class="timeline-header">
-<%= i + 2010 %>
+<%= timeline_first_year + i %>
 </div>
 <div class="timeline-events">
 
-<% if Event.timeline_events(i).count > 0 %>
-    <% Event.timeline_events(i).each do |event| %>
-        <%= render '/codex/timeline_card', event:event %>
-    <% end %>
+<% Event.timeline_events(i, timeline_first_year).each do |event| %>
+    <%= render '/codex/timeline_card', event:event %>
 <% end %>
 
 </div>
@@ -58,16 +56,18 @@
 <%= render '/codex/popup_forms' %>
 
 <script>
-var objDiv = document.getElementsByClassName("timeline-grid")[0];
-objDiv.scrollLeft = objDiv.scrollWidth;
+(function() {
+    var grid = document.querySelector(".timeline-grid");
+    if (!grid) return;
 
-window.addEventListener("beforeunload", () => {
-    localStorage.setItem("scrollPositon", document.querySelector(".timeline-grid").scrollLeft);
-});
-  
+    // Restore the saved position; with nothing saved, start at the newest (rightmost) year.
+    var saved = localStorage.getItem("scrollPosition");
+    grid.scrollLeft = saved === null ? grid.scrollWidth : Number(saved);
 
-    document.querySelector(".timeline-grid").scrollLeft = localStorage.getItem("scrollPositon") || 0;
-
-
+    window.addEventListener("beforeunload", function() {
+        var current = document.querySelector(".timeline-grid");
+        if (current) localStorage.setItem("scrollPosition", current.scrollLeft);
+    });
+})();
 </script>
 

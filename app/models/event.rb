@@ -9,44 +9,30 @@ class Event < ApplicationRecord
         end
 
         def series_title
-            
-           EventSeries.find_by_id(self.event_series_id).title
-
+            EventSeries.find_by_id(self.event_series_id)&.title
         end
 
-        def self.timeline_events(year)
-           # return if year > 3
-            year = year + 2010
+        # Timeline columns: one per year from the earliest to the latest dated event.
+        # Events without a start_date cannot be placed on the timeline and are ignored.
+        def self.timeline_dated
+            where.not(start_date: nil)
+        end
 
+        def self.timeline_first_year
+            (timeline_dated.minimum(:start_date) || Time.current).year
+        end
 
-      #      if year >= 2942
-       #         year = year - 930
+        def self.timeline_last_year
+            (timeline_dated.maximum(:start_date) || Time.current).year
+        end
 
-     #           date_beginning = Date.new(year,1,1) 
-     #           date_ending = Date.new(year,12,31)
-     #           start_date = date_beginning.to_date.beginning_of_day
-     #           end_date = date_ending.to_date.end_of_day
-                
-                
-      #          records = Event.where(event_type:nil).order(start_date: :asc)
-      #          records = records.where(:start_date => start_date..end_date)
-                
-      #          byebug
-
-     #       else
-
-                date_beginning = Date.new(year,1,1) 
-                date_ending = Date.new(year,12,31)
-                start_date = date_beginning.to_date.beginning_of_day
-                end_date = date_ending.to_date.end_of_day
-
-                records = Event.where(event_type:nil).order(start_date: :asc)
-                records = records.where(:start_date => start_date..end_date)
-
-    #        end
-
-            records
-   
+        # Events (of every event_type) whose start_date falls in the column at year_index,
+        # where index 0 is timeline_first_year. first_year may be passed to avoid re-querying.
+        def self.timeline_events(year_index, first_year = timeline_first_year)
+            year = first_year + year_index
+            timeline_dated
+                .where(start_date: Time.zone.local(year).all_year)
+                .order(start_date: :asc)
         end
 
         def toggle_open
@@ -58,21 +44,13 @@ class Event < ApplicationRecord
         end
 
         def self.totalYears
-            date_beginning = DateTime.new(2010,3,01)
-            if Event.first.present?
-            date_end = (Event.all.order(start_date: :asc).last.start_date)
-            else
-            date_end = Date.today + 930.years
-            end
-            
-            total_date = (date_end.year - date_beginning.year) + 1
+            timeline_last_year - timeline_first_year + 1
         end
 
         def started?
-            event_start = self.start_date
-            todays_date = Time.now
-            
-            return true if todays_date > event_start
+            return false if start_date.nil?
+
+            Time.now > start_date
         end
 
         def filteredFleet(user)
