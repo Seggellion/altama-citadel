@@ -1,0 +1,17 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2900-2999. See 2000s.yml for the key reference.
+
+- slug: 2945-vanduul-attack-on-vega
+  title: Vanduul attack on Vega
+  caption: Vega attacked
+  year: 2945
+  era: vanduul-conflict
+  importance: 3
+
+- slug: 2956-present-day
+  title: The present day
+  caption: Present day
+  year: 2956
+  era: modern-empire
+  importance: 2

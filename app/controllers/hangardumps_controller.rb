@@ -53,7 +53,7 @@ class HangardumpsController < ApplicationController
           @pledgename = v
         elsif k == "pledge_date"
           d = Date.parse(v)
-          d.next_year(930)
+          d.next_year(Codex::Calendar::OFFSET)
           @pledgedate = d.strftime("%Y-%m-%d")
         elsif k == "lti"
           if (v)

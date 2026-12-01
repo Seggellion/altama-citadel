@@ -1,0 +1,10 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2200-2299. See 2000s.yml for the key reference.
+
+- slug: 2271-first-jump-point
+  title: Nick Croshaw discovers the first jump point
+  caption: First jump point
+  year: 2271
+  era: jump-age
+  importance: 3

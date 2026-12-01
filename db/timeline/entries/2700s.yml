@@ -1,0 +1,10 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2700-2799. See 2000s.yml for the key reference.
+
+- slug: 2792-fall-of-the-messers
+  title: Fall of the Messer regime
+  caption: Messers overthrown
+  year: 2792
+  era: modern-empire
+  importance: 3

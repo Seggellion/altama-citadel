@@ -1,0 +1,10 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2300-2399. See 2000s.yml for the key reference.
+
+- slug: 2380-united-planets-of-earth
+  title: United Planets of Earth formed
+  caption: UPE formed
+  year: 2380
+  era: united-planets-of-earth
+  importance: 2

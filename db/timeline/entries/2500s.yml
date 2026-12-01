@@ -1,0 +1,38 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2500-2599. See 2000s.yml for the key reference.
+
+- slug: 2523-uee-formed
+  title: United Empire of Earth formed
+  caption: UEE formed
+  year: 2523
+  era: early-empire
+  importance: 3
+
+- slug: 2530-xian-first-contact
+  title: First contact with the Xi'an
+  caption: Xi'an first contact
+  year: 2530
+  era: early-empire
+  importance: 2
+
+- slug: 2541-first-tevarin-war
+  title: First Tevarin War begins
+  caption: Tevarin War begins
+  year: 2541
+  era: tevarin-wars
+  importance: 2
+
+- slug: 2546-first-tevarin-war-ends
+  title: First Tevarin War ends
+  caption: Tevarin defeated
+  year: 2546
+  era: tevarin-wars
+  importance: 1
+
+- slug: 2546-ivar-messer-imperator
+  title: Ivar Messer becomes Imperator
+  caption: Messer takes power
+  year: 2546
+  era: messer-era
+  importance: 3

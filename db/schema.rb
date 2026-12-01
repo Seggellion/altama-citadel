@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_11_07_150000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_01_220100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
@@ -859,6 +859,41 @@ ActiveRecord::Schema[7.0].define(version: 2026_11_07_150000) do
     t.string "team_color"
   end
 
+  create_table "timeline_entries", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "caption"
+    t.integer "year", null: false
+    t.integer "month"
+    t.integer "day"
+    t.bigint "timeline_era_id"
+    t.bigint "article_id"
+    t.integer "importance", default: 0, null: false
+    t.boolean "published", default: true, null: false
+    t.string "icon_path"
+    t.string "slug", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id"], name: "index_timeline_entries_on_article_id"
+    t.index ["published", "year"], name: "index_timeline_entries_on_published_and_year"
+    t.index ["slug"], name: "index_timeline_entries_on_slug", unique: true
+    t.index ["timeline_era_id"], name: "index_timeline_entries_on_timeline_era_id"
+  end
+
+  create_table "timeline_eras", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "caption"
+    t.integer "start_year", null: false
+    t.integer "end_year"
+    t.integer "lane", default: 0, null: false
+    t.string "color"
+    t.integer "position", default: 0, null: false
+    t.string "slug", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_timeline_eras_on_slug", unique: true
+    t.index ["start_year"], name: "index_timeline_eras_on_start_year"
+  end
+
   create_table "trade_run_splits", force: :cascade do |t|
     t.integer "traderun_id"
     t.integer "commodity_id"
@@ -1124,6 +1159,8 @@ ActiveRecord::Schema[7.0].define(version: 2026_11_07_150000) do
   add_foreign_key "stream_wallet_sessions", "bots"
   add_foreign_key "stream_wallet_sessions", "users", column: "ended_by_id"
   add_foreign_key "stream_wallet_sessions", "users", column: "started_by_id"
+  add_foreign_key "timeline_entries", "articles", on_delete: :nullify
+  add_foreign_key "timeline_entries", "timeline_eras", on_delete: :nullify
   add_foreign_key "transactions", "users", column: "receiver_id"
   add_foreign_key "transactions", "users", column: "sender_id"
   add_foreign_key "twitch_accounts", "users"

@@ -1,0 +1,68 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline eras (the coloured bands). Years are SC years (real year + 930).
+# Keys: slug (required, stable id), name, caption, start_year, end_year (omit = ongoing),
+#       lane (0 = main band, 1 = second band for overlapping eras), color, position (tie-break order).
+# Load with: bin/rails codex:timeline:import
+
+- slug: sol-expansion
+  name: Expansion in Sol
+  caption: Humanity leaves Earth
+  start_year: 2075
+  end_year: 2271
+  lane: 0
+  color: "#c9b98f"
+
+- slug: jump-age
+  name: The Jump Age
+  caption: Jump points opened
+  start_year: 2271
+  end_year: 2380
+  lane: 0
+  color: "#a9bfa0"
+
+- slug: united-planets-of-earth
+  name: United Planets of Earth
+  caption: The UPE era
+  start_year: 2380
+  end_year: 2523
+  lane: 0
+  color: "#9fb4c8"
+
+- slug: early-empire
+  name: The Early Empire
+  caption: UEE founded
+  start_year: 2523
+  end_year: 2546
+  lane: 0
+  color: "#c8a9a0"
+
+- slug: messer-era
+  name: The Messer Era
+  caption: Rule of the Messers
+  start_year: 2546
+  end_year: 2792
+  lane: 0
+  color: "#a88f8f"
+
+- slug: modern-empire
+  name: The Modern Empire
+  caption: After the Messers
+  start_year: 2792
+  lane: 0
+  color: "#b9b2cf"
+
+- slug: tevarin-wars
+  name: The Tevarin Wars
+  caption: Wars with the Tevarin
+  start_year: 2541
+  end_year: 2610
+  lane: 1
+  color: "#d1a96b"
+
+- slug: vanduul-conflict
+  name: The Vanduul Conflict
+  caption: Raids on the frontier
+  start_year: 2681
+  lane: 1
+  color: "#b48a8a"

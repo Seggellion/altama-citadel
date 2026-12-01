@@ -1,0 +1,13 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2000-2099. Years are SC years (real year + 930).
+# Keys: slug (required, stable id), title, caption (2-4 words), year, month, day, era (era slug),
+#       article (Codex article title to link), importance (higher = more prominent), published, icon_path.
+# Load with: bin/rails codex:timeline:import
+
+- slug: 2075-mars-terraforming
+  title: Terraforming of Mars
+  caption: Mars terraformed
+  year: 2075
+  era: sol-expansion
+  importance: 2

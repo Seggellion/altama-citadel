@@ -1,0 +1,24 @@
+# SAMPLE CONTENT – verify against canon before publishing
+#
+# Codex timeline entries for SC years 2600-2699. See 2000s.yml for the key reference.
+
+- slug: 2603-second-tevarin-war
+  title: Second Tevarin War begins
+  caption: Tevarin return
+  year: 2603
+  era: tevarin-wars
+  importance: 2
+
+- slug: 2610-second-tevarin-war-ends
+  title: Second Tevarin War ends
+  caption: Fall of the Tevarin
+  year: 2610
+  era: tevarin-wars
+  importance: 1
+
+- slug: 2681-vanduul-first-contact
+  title: First contact with the Vanduul
+  caption: Vanduul first contact
+  year: 2681
+  era: vanduul-conflict
+  importance: 3
