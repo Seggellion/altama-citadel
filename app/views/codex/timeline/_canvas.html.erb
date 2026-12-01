@@ -7,26 +7,6 @@
     <div class="enc-canvas" data-codex-timeline-target="canvas" data-step="25"
          style="--span: <%= timeline.span %>; --lanes: <%= timeline.lanes.size %>;">
 
-      <svg class="enc-defs" width="0" height="0" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="enc-icon-shade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
-            <stop offset="1" stop-color="#000" stop-opacity=".25"/>
-          </linearGradient>
-        </defs>
-        <symbol id="enc-icon-default" viewBox="0 0 56 56">
-          <rect width="56" height="56" fill="currentColor"/>
-          <rect width="56" height="56" fill="url(#enc-icon-shade)"/>
-          <circle cx="11" cy="12" r="1.4" fill="#fff"/>
-          <circle cx="45" cy="9" r="1.8" fill="#fff"/>
-          <circle cx="47" cy="44" r="1.2" fill="#fff"/>
-          <circle cx="27" cy="30" r="11" fill="#fff" fill-opacity=".9"/>
-          <circle cx="23" cy="26" r="11" fill="currentColor" fill-opacity=".35"/>
-          <ellipse cx="27" cy="30" rx="21" ry="5.5" fill="none" stroke="#fff" stroke-width="2.2"
-                   transform="rotate(-16 27 30)"/>
-        </symbol>
-      </svg>
-
       <% timeline.mark_years.each do |year| %>
         <div class="enc-mark <%= timeline.mark_classes(year) %>" style="--y: <%= timeline.offset(year) %>;">
           <span class="enc-mark__label"><%= codex_year_watermark(year) %></span>

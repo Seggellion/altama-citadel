@@ -1,7 +1,8 @@
 <%
-  icon_url = codex_timeline_icon_url(entry)
+  icon = codex_timeline_icon(entry)
   era = entry.timeline_era
-  tick = icon_url.nil? && entry.importance <= 0
+  # A minor entry with no art of its own (nor its era's) is drawn as a small red tick.
+  tick = !icon.own && entry.importance <= 0
 %>
 <div class="enc-entry<%= ' enc-entry--tick' if tick %>" role="button" tabindex="0"
      style="--y: <%= timeline.entry_offset(entry) %>; --era: <%= era&.color.presence || '#8a7f6a' %>;"
@@ -17,10 +18,8 @@
      data-action="click->codex-timeline#openPopup keydown->codex-timeline#itemKey">
   <% if tick %>
     <span class="enc-entry__tick" aria-hidden="true"></span>
-  <% elsif icon_url %>
-    <span class="enc-entry__icon"><img src="<%= icon_url %>" alt="" loading="lazy"></span>
   <% else %>
-    <span class="enc-entry__icon"><svg viewBox="0 0 56 56" aria-hidden="true"><use href="#enc-icon-default"/></svg></span>
+    <span class="enc-entry__icon<%= ' enc-entry__icon--placeholder' unless icon.own %>"><%= tag.img(src: icon.src, srcset: icon.srcset, alt: "", width: 56, height: 56, loading: "lazy") %></span>
   <% end %>
   <span class="enc-entry__caption"><%= entry.caption.presence || entry.title %></span>
 </div>

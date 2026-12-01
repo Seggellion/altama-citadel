@@ -73,7 +73,10 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_not_includes entries.map { |e| e["data-title"] }, "Draft"
     assert_equal ["Mar 2792"], entries.select { |e| e["data-title"] == "Messers overthrown" }.map { |e| e["data-date"] }
     assert entries.find { |e| e["data-title"] == "Minor point event" }.at_css(".enc-entry__tick"), "icon-less minor event is a tick"
-    assert entries.find { |e| e["data-title"] == "Ivar Messer becomes Imperator" }.at_css("svg use[href='#enc-icon-default']")
+    placeholder = entries.find { |e| e["data-title"] == "Ivar Messer becomes Imperator" }.at_css(".enc-entry__icon--placeholder img")
+    assert placeholder, "entry without icon art shows the placeholder"
+    assert_match %r{codex/timeline/placeholder.*\.png}, placeholder["src"]
+    assert_match %r{codex/timeline/placeholder@2x.*\.png 2x}, placeholder["srcset"]
 
     assert_equal eras.map(&:name).sort, doc.css(".enc-era").map { |e| e["data-name"] }.sort
     assert_equal 2, doc.css(".enc-band").size, "one stripe per lane"

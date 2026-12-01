@@ -7,13 +7,22 @@ module Codex
   #   db/timeline/entries/*.yml      - lists of entries (one file per century, e.g. 2500s.yml)
   #
   # Entries refer to an era by its slug (`era:`) and to a Codex article by its title (`article:`).
-  # Everything runs in one transaction: any invalid row or unknown era rolls the whole import back.
-  # With prune: true, entries whose slug no longer appears in the YAML are deleted (eras are kept).
+  # Entries and eras may name an icon (`icon: file.png`) in app/assets/images/codex/timeline/
+  # (ICON_DIR), stored as the asset path "codex/timeline/file.png".
+  # Everything runs in one transaction: any invalid row, unknown era or missing icon file rolls the
+  # whole import back. With prune: true, entries whose slug no longer appears in the YAML are
+  # deleted (eras are kept).
   class TimelineImporter
     class Error < StandardError; end
 
-    ERA_KEYS = %w[slug name caption start_year end_year lane color position].freeze
-    ENTRY_KEYS = %w[slug title caption year month day era article importance published icon_path].freeze
+    ERA_KEYS = %w[slug name caption start_year end_year lane color position icon].freeze
+    ENTRY_KEYS = %w[slug title caption year month day era article importance published icon].freeze
+    ICON_ASSET_PREFIX = "codex/timeline".freeze
+    ICON_EXTENSIONS = %w[.png .gif .jpg .jpeg .svg .webp].freeze
+
+    def self.icon_dir
+      Rails.root.join("app/assets/images", ICON_ASSET_PREFIX)
+    end
 
     Result = Struct.new(:eras_created, :eras_updated, :eras_unchanged,
                         :entries_created, :entries_updated, :entries_unchanged,
@@ -32,9 +41,10 @@ module Codex
       Rails.root.join("db/timeline")
     end
 
-    def initialize(root: self.class.default_root, prune: false)
+    def initialize(root: self.class.default_root, prune: false, icon_dir: self.class.icon_dir)
       @root = Pathname.new(root)
       @prune = prune
+      @icon_dir = Pathname.new(icon_dir)
     end
 
     def call
@@ -63,7 +73,8 @@ module Codex
           end_year: row["end_year"],
           lane: row["lane"] || 0,
           color: row["color"],
-          position: row["position"] || 0
+          position: row["position"] || 0,
+          icon_path: icon_path(row["icon"], source)
         )
         tally(era, source, :eras)
       end
@@ -87,7 +98,7 @@ module Codex
           article: find_article(row["article"], source),
           importance: row["importance"] || 0,
           published: row.key?("published") ? row["published"] : true,
-          icon_path: row["icon_path"]
+          icon_path: icon_path(row["icon"], source)
         )
         tally(entry, source, :entries)
         entry.slug
@@ -129,6 +140,26 @@ module Codex
       return nil if slug.blank?
 
       TimelineEra.find_by(slug: slug) || raise(Error, "#{source}: unknown era '#{slug}'")
+    end
+
+    # "codex/timeline/<name>" for an icon file that exists in the icon folder; nil when none given.
+    def icon_path(name, source)
+      return nil if name.blank?
+
+      name = name.to_s.strip
+      if name.start_with?("/") || name.split(%r{[/\\]}).include?("..")
+        raise Error, "#{source}: icon '#{name}' must be a file name inside #{display_icon_dir}"
+      end
+      unless ICON_EXTENSIONS.include?(File.extname(name).downcase)
+        raise Error, "#{source}: icon '#{name}' must be one of #{ICON_EXTENSIONS.join(', ')}"
+      end
+      raise Error, "#{source}: icon file '#{name}' not found in #{display_icon_dir}" unless @icon_dir.join(name).file?
+
+      "#{ICON_ASSET_PREFIX}/#{name}"
+    end
+
+    def display_icon_dir
+      @icon_dir.to_s.delete_prefix("#{Rails.root}/")
     end
 
     def find_article(title, source)

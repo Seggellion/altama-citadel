@@ -2,7 +2,8 @@
 #
 # Codex timeline eras (the coloured bands). Years are SC years (real year + 930).
 # Keys: slug (required, stable id), name, caption, start_year, end_year (omit = ongoing),
-#       lane (0 = main band, 1 = second band for overlapping eras), color, position (tie-break order).
+#       lane (0 = main band, 1 = second band for overlapping eras), color, position (tie-break order),
+#       icon (optional fallback icon for this era's entries; see README.md).
 # Load with: bin/rails codex:timeline:import
 
 - slug: sol-expansion

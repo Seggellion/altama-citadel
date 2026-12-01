@@ -107,6 +107,49 @@ class CodexTimelineImporterTest < ActiveSupport::TestCase
     assert TimelineEntry.exists?(slug: "2546-messer")
   end
 
+  test "icon: names a file in the icon folder and is stored as an asset path, for entries and eras" do
+    icons = Pathname.new(Dir.mktmpdir("codex-icons"))
+    FileUtils.touch(icons.join("messer.png"))
+    FileUtils.touch(icons.join("era.gif"))
+    write("eras.yml", [{ "slug" => "messer-era", "name" => "Messer Era", "start_year" => 2546, "icon" => "era.gif" }])
+    write("entries/2500s.yml", [
+      { "slug" => "with-icon", "title" => "With icon", "year" => 2546, "era" => "messer-era", "icon" => "messer.png" },
+      { "slug" => "no-icon", "title" => "No icon", "year" => 2547, "era" => "messer-era" }
+    ])
+
+    Codex::TimelineImporter.new(root: @dir, icon_dir: icons).call
+
+    assert_equal "codex/timeline/messer.png", TimelineEntry.find_by!(slug: "with-icon").icon_path
+    assert_nil TimelineEntry.find_by!(slug: "no-icon").icon_path
+    assert_equal "codex/timeline/era.gif", TimelineEra.find_by!(slug: "messer-era").icon_path
+  ensure
+    FileUtils.remove_entry(icons) if icons
+  end
+
+  test "a missing or unsafe icon file rolls the whole import back" do
+    icons = Pathname.new(Dir.mktmpdir("codex-icons"))
+    write_sample
+    { "nope.png" => "not found", "../secret.png" => "must be a file name",
+      "/etc/passwd.png" => "must be a file name", "notes.txt" => "must be one of" }.each do |icon, message|
+      write("entries/2600s.yml", [{ "slug" => "bad", "title" => "Bad", "year" => 2600, "icon" => icon }])
+      error = assert_raises(Codex::TimelineImporter::Error) do
+        Codex::TimelineImporter.new(root: @dir, icon_dir: icons).call
+      end
+      assert_match message, error.message
+      assert_match "entries/2600s.yml item 1", error.message
+    end
+    assert_equal 0, TimelineEntry.count
+    assert_equal 0, TimelineEra.count
+  ensure
+    FileUtils.remove_entry(icons) if icons
+  end
+
+  test "an unknown era icon file is rejected too" do
+    write("eras.yml", [{ "slug" => "e", "name" => "E", "start_year" => 2500, "icon" => "missing.png" }])
+    error = assert_raises(Codex::TimelineImporter::Error) { import }
+    assert_match "eras.yml item 1: icon file 'missing.png' not found in app/assets/images/codex/timeline", error.message
+  end
+
   test "the shipped starter content imports cleanly" do
     result = Codex::TimelineImporter.new.call
     assert_operator result.eras_created, :>=, 6

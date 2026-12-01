@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_01_220100) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_01_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
@@ -890,6 +890,7 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_01_220100) do
     t.string "slug", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "icon_path"
     t.index ["slug"], name: "index_timeline_eras_on_slug", unique: true
     t.index ["start_year"], name: "index_timeline_eras_on_start_year"
   end

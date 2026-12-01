@@ -829,7 +829,6 @@ $enc-face: #c0c0c0;
     height: calc(var(--entries-top) + var(--entry-rows, 0) * var(--row-h) + var(--org-h) + 24px);
     &.show-org { --org-h: calc(36px + var(--org-rows, 0) * 22px); }
   }
-  .enc-defs { position: absolute; }
 
   // ---- year watermarks and guide lines (interval follows the zoom: data-step) ----
   .enc-mark {
