@@ -31,6 +31,8 @@ class ApplicationController < ActionController::Base
   end
 
   def handle_error(e)
+    # The error is swallowed (the response stays a blank 200), so at least put it in the logs.
+    Rails.logger.error("[handle_error] #{e.class}: #{e.message}\n#{Array(e.backtrace).first(15).join("\n")}")
     # @log_data = fetch_log_data if Rails.env.production?
     #render 'error', status: :internal_server_error
     # disabled bsod

@@ -1,4 +1,7 @@
 <%# Encarta-style horizontally scrolling timeline. Data: Codex::Timeline (eras, entries, org events). %>
+<% unless Codex::Timeline.available? %>
+  <%= render "codex/timeline/unavailable" %>
+<% else %>
 <% timeline = Codex::Timeline.new %>
 <div class="enc-timeline"
      data-controller="codex-timeline"
@@ -34,4 +37,5 @@
 
 <% if @current_user&.isAdmin? %>
   <%= render "codex/popup_forms" %>
+<% end %>
 <% end %>

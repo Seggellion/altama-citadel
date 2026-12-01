@@ -52,6 +52,29 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     [messer, modern, tevarin]
   end
 
+  # Production was deployed before db:migrate: the timeline must not raise (the production error
+  # handler turns any exception into a blank page for the whole desktop).
+  test "before the timeline migrations have run, the Codex shows a notice instead of raising" do
+    task = codex_task("timeline")
+    conn = ActiveRecord::Base.connection
+    conn.execute("ALTER TABLE timeline_entries RENAME TO zz_hidden_timeline_entries") # rolled back with the test
+    assert_not Codex::Timeline.available?
+
+    doc = render_codex(task)
+    assert doc.at_css(".enc-timeline--unavailable"), "notice rendered"
+    assert_match "bin/rails db:migrate", doc.text
+    assert_nil doc.at_css("[data-controller='codex-timeline']")
+  end
+
+  test "the era icon column is required too" do
+    ActiveRecord::Base.connection.execute("ALTER TABLE timeline_eras DROP COLUMN icon_path") # rolled back with the test
+    assert_not Codex::Timeline.available?
+  end
+
+  test "available once the tables exist" do
+    assert Codex::Timeline.available?
+  end
+
   test "the timeline renders for a legacy appended state" do
     seed_timeline
     doc = render_codex(codex_task("article|12,timeline"))

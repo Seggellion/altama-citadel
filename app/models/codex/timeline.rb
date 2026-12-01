@@ -8,6 +8,16 @@ module Codex
 
     attr_reader :entries, :eras, :org_events, :present_year, :start_year, :end_year
 
+    # False until the timeline migrations have run on this database (e.g. code deployed before
+    # db:migrate). Asks the database directly rather than the schema cache, so it turns true as
+    # soon as the migrations finish, without a restart.
+    def self.available?
+      connection = ActiveRecord::Base.connection
+      connection.data_source_exists?("timeline_eras") &&
+        connection.data_source_exists?("timeline_entries") &&
+        connection.column_exists?(:timeline_eras, :icon_path)
+    end
+
     def initialize
       @present_year = Calendar.current_sc_year
       @entries = TimelineEntry.visible.with_attached_icon.includes(:timeline_era, :article).to_a

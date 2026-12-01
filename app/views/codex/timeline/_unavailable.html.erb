@@ -1,0 +1,18 @@
+<%# Shown instead of the timeline when its tables/columns are missing (e.g. deployed before db:migrate),
+    so one window cannot blank the whole desktop. %>
+<div class="enc-timeline enc-timeline--unavailable">
+  <div class="enc-titlebar">
+    <span class="enc-titlebar__menu" aria-hidden="true">&#9662;</span>
+    <span class="enc-titlebar__title">TIMELINE</span>
+    <span class="enc-titlebar__buttons">
+      <%= link_to "✕", close_codex_window_path, class: "enc-titlebar__btn", title: "Close" %>
+    </span>
+  </div>
+  <div class="enc-viewport">
+    <div class="enc-unavailable">
+      <p><strong>The timeline is not set up on this server yet.</strong></p>
+      <p>An administrator needs to run the database migrations:</p>
+      <code>bin/rails db:migrate</code>
+    </div>
+  </div>
+</div>
