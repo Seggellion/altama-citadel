@@ -80,7 +80,7 @@ class CodexEventsController < ApplicationController
 
   def set_series
     @series = EventSeries.find(params[:id])
-    deny! unless current_user.isAdmin? || @series.events.where(owner_id: current_user.id).exists?
+    deny! unless can_manage_series?(@series)
   end
 
   def require_panel_login
@@ -90,11 +90,11 @@ class CodexEventsController < ApplicationController
   end
 
   def require_admin!
-    deny! unless current_user.isAdmin?
+    deny! unless can_create_events?
   end
 
   def require_event_manager!
-    deny! unless helpers.codex_event_manager?(@event)
+    deny! unless can_manage_event?(@event)
   end
 
   def deny!

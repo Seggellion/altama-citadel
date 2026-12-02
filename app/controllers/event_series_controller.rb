@@ -1,6 +1,12 @@
 class EventSeriesController < ApplicationController
+    # This controller had no checks at all: anyone could create, change or delete a series (and
+    # its events). Now: signed in to view; administrators create; administrators or an owner of
+    # one of the series' events edit and delete (EventPermissions).
+    before_action :require_login
     before_action :set_event_series, only: %i[ show edit update destroy ]
-  
+    before_action :require_series_creator!, only: %i[ new create ]
+    before_action :require_series_manager!, only: %i[ edit update destroy ]
+
     # GET /event_series or /event_series.json
     def index
       @event_series = EventSeries.all
@@ -58,7 +64,7 @@ class EventSeriesController < ApplicationController
         if @event_series.save && total_events > 0
 
           for i in 0..total_events
-            Event.create(event_series_id: EventSeries.last.id ,title: params[:event_series]["title_#{i}".to_sym], owner_id:current_user.id,
+            Event.create(event_series_id: @event_series.id ,title: params[:event_series]["title_#{i}".to_sym], owner_id:current_user.id,
             maximum_attendees: params[:event_series][:maximum_attendees],keyword_required:params[:event_series][:keyword_required],
             start_date:params[:event_series]["start_date_#{i}".to_sym])
       
@@ -99,6 +105,14 @@ class EventSeriesController < ApplicationController
       # Use callbacks to share common setup or constraints between actions.
       def set_event_series
         @event_series = EventSeries.find(params[:id])
+      end
+
+      def require_series_creator!
+        deny_event_access! unless can_create_events?
+      end
+
+      def require_series_manager!
+        deny_event_access! unless can_manage_series?(@event_series)
       end
   
       # Only allow a list of trusted parameters through.

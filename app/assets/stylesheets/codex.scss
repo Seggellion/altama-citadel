@@ -1316,6 +1316,7 @@ $enc-panel-w: 360px;
     p { margin: 0 0 6px; }
   }
   .enc-btn--danger { color: #800000 !important; }
+  .enc-inline-form { display: inline; margin: 0; }
   .enc-btn--text { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 8px; text-decoration: none; }
   a.enc-btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
   .enc-btn:disabled { color: #808080; text-shadow: 1px 1px 0 #fff; cursor: default; }

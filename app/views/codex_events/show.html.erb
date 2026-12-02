@@ -93,8 +93,8 @@
           <legend>Manage</legend>
           <div class="enc-panel__actions">
             <%= link_to "Edit", edit_codex_event_path(event), class: "enc-btn" %>
-            <%= link_to(event.open ? "Close sign-ups" : "Open sign-ups", open_event_path(event_id: event.id),
-                        class: "enc-btn", data: { turbo_frame: "_top" }) %>
+            <%= button_to(event.open ? "Close sign-ups" : "Open sign-ups", open_event_path(event_id: event.id),
+                          method: :patch, class: "enc-btn", form: { class: "enc-inline-form", data: { turbo_frame: "_top" } }) %>
             <button type="button" class="enc-btn enc-btn--danger" data-action="codex-event-panel#confirmDelete">Delete&hellip;</button>
           </div>
           <div class="enc-confirm" data-codex-event-panel-target="confirm" hidden role="alertdialog" aria-label="Delete event">

@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::Base
+   include EventPermissions
    rescue_from StandardError, with: :handle_error if Rails.env.production?
    layout :resolve_layout
 

@@ -190,7 +190,8 @@ get 'mission_confirmed', to: 'codex#thank_you', as: :mission_confirmed
   get 'close_codex_window', to: 'codex#close_codex_window'
   get 'join_event', to: 'event_users#join'
   get 'leave_event', to: 'event_users#leave'
-  get 'open_event', to: 'events#open_event'
+  # Toggles sign-ups; PATCH only (it used to be a GET, so a link or prefetch could change data).
+  patch 'open_event', to: 'events#open_event'
   get 'command', to: 'shell#command_entry'
   get 'acu_command', to: 'shell#acu_command_entry'
   get 'traderun_command', to: 'shell#traderun_command_entry'

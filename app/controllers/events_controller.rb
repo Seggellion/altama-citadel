@@ -1,7 +1,13 @@
 class EventsController < ApplicationController
-  before_action :set_event, only: %i[ show edit update destroy ]
+  # Signed-in users may list and view events. Creating needs an administrator; editing,
+  # opening/closing and deleting need an administrator or the event's owner (EventPermissions).
+  # The old check (authorize_manager!) was inverted: it turned administrators away and let every
+  # other signed-in user, guests included, create, change and delete any event.
+  before_action :require_login
+  before_action :set_event, only: %i[ show edit update destroy open_event ]
   before_action :task_manager
-before_action :authorize_manager!
+  before_action :require_event_creator!, only: %i[ new create ]
+  before_action :require_event_manager!, only: %i[ edit update destroy open_event ]
 
   # GET /events or /events.json
   def index
@@ -24,10 +30,9 @@ before_action :authorize_manager!
   # POST /events or /events.json
   def create
     @event = Event.new(event_params)
-    staff_code =  (0...5).map { ('a'..'z').to_a[rand(26)] }.join
+    @event.owner_id = current_user.id
+    @event.staff_code = (0...5).map { ('a'..'z').to_a[rand(26)] }.join
     @current_task = @all_tasks.find_by(name: "Conquest" )
-    @event.update(owner_id:current_user.id)
-    @event.update(staff_code:staff_code)
 
     respond_to do |format|
       if @event.save
@@ -45,25 +50,15 @@ before_action :authorize_manager!
     end
   end
 
-def open_event
-  event = Event.find_by_id(params[:event_id])
-#if event.open.nil? || event.open == false
-  
- # event.update!(open:true)
-#else    
-  
- # event.update!(open:false)
-#end
-event.toggle_open
+  # PATCH /open_event?event_id=1: toggles sign-ups open/closed.
+  def open_event
+    @event.toggle_open
 
-    respond_to do |format|        
+    respond_to do |format|
       format.html { redirect_to root_path, notice: "Event updated." }
-      format.json { render :show, status: :ok, location: event }
+      format.json { render :show, status: :ok, location: @event }
     end
-
-
-
-end
+  end
 
   # PATCH/PUT /events/1 or /events/1.json
   def update
@@ -80,7 +75,6 @@ end
 
   # DELETE /events/1 or /events/1.json
   def destroy
-    
     @event.destroy
     respond_to do |format|
       format.html { redirect_to root_path, notice: "Event was successfully destroyed." }
@@ -91,20 +85,21 @@ end
   private
     # Use callbacks to share common setup or constraints between actions.
     def set_event
-      @event = Event.find(params[:id])
+      @event = Event.find(params[:id] || params[:event_id])
     end
 
-def authorize_manager!
-      # Check if user exists and if their type is restricted
-      if current_user.nil? || current_user.user_type < 1
-        # Redirect to a safe page (e.g., root) with an error message
-        redirect_to root_path, alert: "You are not authorized to perform this action."
-      end
+    def require_event_creator!
+      deny_event_access! unless can_create_events?
     end
 
-    # Only allow a list of trusted parameters through.
+    def require_event_manager!
+      deny_event_access! unless can_manage_event?(@event)
+    end
+
+    # Only allow a list of trusted parameters through. owner_id is not accepted from the form:
+    # the creator becomes the owner, and ownership can't be reassigned through this endpoint.
     def event_params
-      params.require(:event).permit(:title, :owner_id, :start_date, :capture_limit, :tournament_id,
+      params.require(:event).permit(:title, :start_date, :capture_limit, :tournament_id,
        :description, :event_type, :keyword_required, :maximum_attendees, :open)
     end
 end

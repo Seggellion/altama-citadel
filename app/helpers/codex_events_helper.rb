@@ -1,10 +1,8 @@
 # Helpers for the Codex timeline's event pull-out panel (app/views/codex_events/*).
 module CodexEventsHelper
-  # Administrators and the event's owner may edit, open/close and delete it.
+  # Administrators and the event's owner may edit, open/close and delete it (EventPermissions).
   def codex_event_manager?(event)
-    return false unless current_user && event
-
-    current_user.isAdmin? || event.owner_id == current_user.id
+    can_manage_event?(event)
   end
 
   # "Jan 10, 2956 · 20:00": the SC date of a stored time (stored and entered as UTC wall time).

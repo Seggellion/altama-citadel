@@ -1,5 +1,12 @@
 class ConquestController < ApplicationController
  # before_action :set_rfa, only: %i[ show edit update destroy ]
+  # create/update/destroy change Event records but had no checks (POST /conquest created an event
+  # even when signed out). The ConQuest screens create events through EventsController; these
+  # actions now follow the same rules (EventPermissions).
+  before_action :require_login, only: %i[ create update destroy ]
+  before_action :set_event, only: %i[ update destroy ]
+  before_action -> { deny_event_access! unless can_create_events? }, only: :create
+  before_action -> { deny_event_access! unless can_manage_event?(@event) }, only: %i[ update destroy ]
 
   # GET /rfas or /rfas.json
   def index
