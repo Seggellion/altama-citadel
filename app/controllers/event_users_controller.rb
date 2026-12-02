@@ -18,35 +18,13 @@ class EventUsersController < ApplicationController
     end
 
     def leave
-      
       event = Event.find_by_id(params[:event_id])
-      event_user = EventUser.find_by(user_id: current_user.id, event_id: params[:event_id])
-      
-      if event_user.event_series_id.present? && event_user.must_join_all?
-        
-        event_users = EventUser.where(user_id: current_user.id, event_series_id: event.event_series_id)
-        event_ships_ids = []
-        
-        event_users.each do |eventuser|          
-            event_ships_ids  << EventShip.find_by(event_id: eventuser.event_id).id
-          end
+      return redirect_to(root_path, alert: "That event no longer exists.") unless event
+      return redirect_to(root_path, alert: "This event has already started.") if event.started?
+      return redirect_to(root_path, notice: "You aren't on that event.") unless EventUser.exists?(user_id: current_user.id, event_id: event.id)
 
-
-          @event_ships = EventShip.find(event_ships_ids)
-          
-        @event_ships.each(&:destroy)
-        event_users.destroy_all        
-      else
-        event_ship = EventShip.find_by(event_id: event.id)
-        event_ship.destroy
-        event_user.destroy
-      end
-
-
-        current_user.take_karma(202)
-        current_user.take_fame(202)
-
-        redirect_to root_path
+      Codex::Captaincy.retire!(current_user, event)
+      redirect_to root_path, notice: "You've left #{event.title}."
     end
   
     # GET /event_users/new

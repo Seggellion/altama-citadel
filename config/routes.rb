@@ -183,6 +183,7 @@ post 'verify_username', to: 'event_ship_crews#verify_username'
   get 'join_crew/:username', to: 'codex#join_crew', as: :join_crew
 
   post '/event_join', to: 'codex#event_join', as: 'event_join'
+  delete '/event_leave', to: 'codex#event_leave', as: 'event_leave'
 
 get 'mission_confirmed', to: 'codex#thank_you', as: :mission_confirmed
 

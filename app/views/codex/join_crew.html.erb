@@ -126,7 +126,16 @@
                       <%= button_to "Leave ship", event_ship_crew_path(ship.membership), method: :delete, class: "w95-btn crew-small-btn",
                             form: { class: "crew-inline-form", data: { turbo_confirm: "Leave #{host_name}'s ship?" } } %>
                     <% when :elsewhere %>
-                      <span class="invite-sub">You're already flying or crewing another ship in this event.</span>
+                      <% kind, place = lobby.placement(event) %>
+                      <% if kind == :captain %>
+                        <span class="invite-sub">You're flying your own ship in this event. Retire as captain to crew here instead.</span>
+                        <%= button_to "Retire captaincy", event_leave_path(event_id: event.id), method: :delete, class: "w95-btn crew-small-btn",
+                              form: { class: "crew-inline-form", data: { turbo_confirm: "Retire as captain of #{event.title}? Any crew on your ship lose their places." } } %>
+                      <% else %>
+                        <span class="invite-sub">You're crewing another ship in this event. Leave it to board this one.</span>
+                        <%= button_to "Leave other ship", event_ship_crew_path(place), method: :delete, class: "w95-btn crew-small-btn",
+                              form: { class: "crew-inline-form", data: { turbo_confirm: "Leave the other ship's crew?" } } %>
+                      <% end %>
                     <% when :started %>
                       <span class="invite-sub">This event is underway. Boarding is closed.</span>
                     <% when :full %>

@@ -78,11 +78,25 @@ module Codex
     end
 
     def placed_in_event?(event)
-      @placed ||= {}
-      return @placed[event.id] if @placed.key?(event.id)
+      placement(event).present?
+    end
 
-      @placed[event.id] = EventUser.exists?(event_id: event.id, user_id: viewer.id) ||
-                          EventShipCrew.joins(:event_ship).where(event_ships: { event_id: event.id }, user_id: viewer.id).exists?
+    public
+
+    # Where the viewer already is in an event other than on this captain's ship:
+    # [:captain, EventUser], [:crew, EventShipCrew] or nil.
+    def placement(event)
+      return nil unless viewer
+
+      @placement ||= {}
+      return @placement[event.id] if @placement.key?(event.id)
+
+      @placement[event.id] =
+        if (event_user = EventUser.find_by(event_id: event.id, user_id: viewer.id))
+          [:captain, event_user]
+        elsif (crew = EventShipCrew.joins(:event_ship).find_by(event_ships: { event_id: event.id }, user_id: viewer.id))
+          [:crew, crew]
+        end
     end
   end
 end

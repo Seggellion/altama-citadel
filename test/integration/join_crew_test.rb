@@ -100,7 +100,7 @@ class JoinCrewTest < GiveawayIntegrationTestCase
     login_as(@guest)
     get join_crew_path("HostPilot")
     ship = page.at_css("#crew-ship-#{@host_ship.id}")
-    assert_includes ship.text, "already flying or crewing another ship"
+    assert_includes ship.text, "Retire as captain to crew here instead"
     assert_nil ship.at_css("select")
   end
 

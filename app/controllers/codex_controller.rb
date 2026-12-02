@@ -1,6 +1,6 @@
 class CodexController < ApplicationController
   # before_action :require_login, except: [:find_article]  
-  before_action :task_manager, except: [:join_crew, :join_crew_task, :invite, :invite_task, :event_join, :verify_username] 
+  before_action :task_manager, except: [:join_crew, :join_crew_task, :invite, :invite_task, :event_join, :event_leave, :verify_username] 
   #before_action :authenticate_user!, only: [:invite]
 
 
@@ -101,7 +101,8 @@ def event_join
   end
 
   params[:event_user][:user_id] = current_user.id
-  usership = find_or_create_usership_for_current_user(ship_id, ship_name)
+  # Reuse the captain's ship of that model and name, so the ship keeps one history across events.
+  usership = Codex::Captaincy.find_or_create_usership(current_user, Ship.find(ship_id), ship_name)
 
   events = invite.must_join_all? ? invite.series_events : [current_event]
   ActiveRecord::Base.transaction do
@@ -115,6 +116,28 @@ def event_join
   end
   TaskManager.find_or_create_by(user_id: current_user.id)
   redirect_to back, notice: "You're in! See you at #{current_event.title}."
+end
+
+# DELETE /event_leave: a captain retires from an event (and the rest of a must-join-all series).
+# Their crew lose their places; the ship itself stays in the hangar with its history.
+def event_leave
+  event = Event.find_by_id(params[:event_id])
+  return redirect_to(root_path, alert: "That event no longer exists.") unless event
+  back = request.referer.presence || invite_path(id: event.id)
+  return redirect_to(back, alert: "Sign in first.") unless user_signed_in?
+  return redirect_to(back, alert: "This event has already started, so you can't retire from it now.") if event.started?
+  unless EventUser.exists?(user_id: current_user.id, event_id: event.id)
+    return redirect_to(back, notice: "You aren't a captain on this event.")
+  end
+
+  result = Codex::Captaincy.retire!(current_user, event)
+  message = if result[:events].size > 1
+              "You've retired as captain from #{result[:events].size} events in this series."
+            else
+              "You've retired as captain from #{event.title}."
+            end
+  message += " #{result[:crew_removed]} crew lost their places." if result[:crew_removed].positive?
+  redirect_to back, notice: message
 end
 
 

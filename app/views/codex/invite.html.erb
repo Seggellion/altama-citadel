@@ -122,7 +122,20 @@
                   <% end %>
                 </div>
               </div>
-              <div class="w95-actions">
+              <%# Changed your mind? Captains retire (their crew lose their places), crew leave the ship.
+                  Either way the page comes back to the default sign-up form. %>
+              <div class="w95-actions invite-leave-actions">
+                <% if @invite.started? %>
+                  <span class="invite-sub">The event is underway, so the roster is locked.</span>
+                <% elsif captain %>
+                  <% crew_note = captain.crew.any? ? " Your #{pluralize(captain.crew.size, 'crew member')} will lose their places." : "" %>
+                  <% series_note = @invite.must_join_all? ? " This also retires you from the rest of the series." : "" %>
+                  <%= button_to "Retire captaincy", event_leave_path(event_id: event.id), method: :delete, class: "w95-btn invite-leave",
+                        form: { class: "invite-inline-form", data: { turbo_confirm: "Retire as captain of #{event.title}?#{series_note}#{crew_note}" } } %>
+                <% elsif (membership = EventShipCrew.joins(:event_ship).find_by(event_ships: { event_id: event.id }, user_id: current_user.id)) %>
+                  <%= button_to "Leave crew", event_ship_crew_path(membership), method: :delete, class: "w95-btn invite-leave",
+                        form: { class: "invite-inline-form", data: { turbo_confirm: "Leave this crew? You can then sign up again as a captain or on another ship." } } %>
+                <% end %>
                 <%= link_to "Open the Citadel", desktop_path, class: "w95-btn w95-btn-default" %>
               </div>
             <% when :started %>
@@ -179,7 +192,15 @@
                   </div>
                   <div class="w95-field">
                     <%= form.label :ship_name, "Ship name" %>
-                    <%= form.text_field :ship_name, required: true, maxlength: 60, autocomplete: "off", placeholder: "e.g. Desert Rose" %>
+                    <% named = Codex::Captaincy.named_ships(current_user, @invite.eligible_ships) %>
+                    <%= form.text_field :ship_name, required: true, maxlength: 60, autocomplete: "off", placeholder: "e.g. Desert Rose",
+                          list: ("invite_my_ships" if named.any?) %>
+                    <% if named.any? %>
+                      <datalist id="invite_my_ships">
+                        <% named.each do |usership| %><option value="<%= usership.ship_name.squish %>"><%= usership.model %></option><% end %>
+                      </datalist>
+                      <span class="w95-hint">Use a ship's existing name to keep its event history.</span>
+                    <% end %>
                   </div>
                   <div class="invite-cta">
                     <span class="invite-reward">

@@ -222,6 +222,13 @@ $inv-navy: #000080;
 
 .w95 .invite-status > span { min-width: 120px; }
 
+// Joined state: Retire captaincy / Leave crew sit beside Open the Citadel.
+.w95 .invite-leave-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  .invite-inline-form { display: inline; margin: 0; }
+}
+
 // ---- Join crew page (codex/join_crew.html.erb) ----
 // Same window, over the crew-lounge art (crew_lobby.png: 384x256 art scaled 4x, nearest-neighbour).
 #invite-page.invite-page--crew { background: #141a2a image-url('crew_lobby.png') center 40% / cover no-repeat; }
