@@ -247,7 +247,7 @@
                       <tr class="<%= 'invite-me' if mine %>">
                         <td><code><%= row.label %></code></td>
                         <td>
-                          <strong><%= row.name %></strong><%= " (you)" if mine %>
+                          <strong><%= row.name %></strong><% if row.rsi_verified %><span class="invite-verified" title="RSI verified handle">&#10003;</span><% end %><%= " (you)" if mine %>
                           <% if row.rsi_username && !mine %>
                             <%= link_to "join crew", join_crew_path(row.rsi_username), class: "invite-crewlink", title: "Ask to crew aboard #{row.name}'s ship" %>
                           <% end %>
@@ -257,7 +257,7 @@
                       <% row.crew.each do |crew| %>
                         <tr class="invite-crew-row">
                           <td></td>
-                          <td>&#8627; <%= crew.name %></td>
+                          <td>&#8627; <%= crew.name %><% if crew.rsi_verified %><span class="invite-verified" title="RSI verified handle">&#10003;</span><% end %></td>
                           <td><%= crew.role %></td>
                         </tr>
                       <% end %>

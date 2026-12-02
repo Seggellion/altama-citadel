@@ -3,9 +3,10 @@ module Codex
   # signed-in viewer: the roster of captains and their crews, captain spots (the event's limit is on
   # ships; crew are unlimited), sign-up state, series and which ship models the event accepts.
   class Invite
-    Crew = Struct.new(:name, :role, :user_id, keyword_init: true)
+    # rsi_verified: the person passed the account-level RSI verify (User#rsi_verify).
+    Crew = Struct.new(:name, :role, :user_id, :rsi_verified, keyword_init: true)
     Captain = Struct.new(:user, :name, :rsi_username, :ship_fid, :ship_model, :ship_name, :event_ship_id, :crew,
-                         keyword_init: true) do
+                         :rsi_verified, keyword_init: true) do
       def label
         ship_fid.present? ? "ALT-#{ship_fid}" : "-"
       end
@@ -55,8 +56,10 @@ module Codex
           ship_model: ship&.ship,
           ship_name: ship&.ship_name,
           event_ship_id: ship&.id,
+          rsi_verified: event_user.user&.rsi_verify == true,
           crew: ships.flat_map(&:event_ship_crews).map do |crew|
-            Crew.new(name: self.class.display_name(crew.user), role: crew.role, user_id: crew.user_id)
+            Crew.new(name: self.class.display_name(crew.user), role: crew.role, user_id: crew.user_id,
+                     rsi_verified: crew.user&.rsi_verify == true)
           end
         )
       end

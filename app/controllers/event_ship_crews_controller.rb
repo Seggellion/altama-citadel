@@ -9,8 +9,10 @@ class EventShipCrewsController < ApplicationController
   return redirect_to(back, alert: "This event has already started.") if @event_ship.event&.started?
   rsi_username = event_ship_crew_params[:rsi_username].to_s.strip
 
-  # 1. Backend Verification of RSI Handle (a handle already on the account was checked before)
-  unless rsi_username.present? && (rsi_username == current_user.rsi_username || verify_rsi_username_exists(rsi_username))
+  # 1. Backend Verification of RSI Handle. Skipped only when it's the account's own handle and the
+  #    account passed the RSI verify (User#rsi_verify), which already proved it.
+  proven = current_user.rsi_verify == true && rsi_username.casecmp?(current_user.rsi_username.to_s)
+  unless rsi_username.present? && (proven || verify_rsi_username_exists(rsi_username))
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: turbo_stream.update(
@@ -103,12 +105,6 @@ end
   end
 
   def verify_rsi_username_exists(username)
-    url = URI.parse("https://robertsspaceindustries.com/en/citizens/#{username}")
-    request = Net::HTTP.new(url.host, url.port)
-    request.use_ssl = (url.scheme == "https")
-    response = request.request_head(url.path)
-    response.code == '200'
-  rescue StandardError
-    false
+    Codex::RsiHandle.exists?(username)
   end
 end

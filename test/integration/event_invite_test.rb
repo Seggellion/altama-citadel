@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 require_relative "../support/giveaway_test_helper"
 
 # The event invite page (/invite/:id) and joining from it (POST /event_join). In production any
@@ -184,8 +185,10 @@ class EventInviteTest < GiveawayIntegrationTestCase
     assert_equal "crew", doc.at_css(".invite-signup [data-controller='w95']")["data-w95-tab-value"], "crew tab opens first"
 
     assert_difference -> { EventShipCrew.count } => 1 do
-      post event_ship_crews_path, params: { event_ship_crew: { event_ship_id: host_ship.id, role: "Engineer", rsi_username: "GuestPilot" } },
-                                  headers: { "Referer" => invite_url(id: @event.id) }
+      Codex::RsiHandle.stub(:exists?, true) do
+        post event_ship_crews_path, params: { event_ship_crew: { event_ship_id: host_ship.id, role: "Engineer", rsi_username: "GuestPilot" } },
+                                    headers: { "Referer" => invite_url(id: @event.id) }
+      end
     end
     assert_redirected_to invite_url(id: @event.id)
     follow_redirect!
@@ -231,5 +234,42 @@ class EventInviteTest < GiveawayIntegrationTestCase
       post event_users_path, params: { event_user: { usership_id: usership.id, event_id: @event.id } }
     end
     assert_equal "All captain spots are taken. You can still join a ship's crew.", flash[:alert]
+  end
+  # Roster handles are what the host sends Star Citizen party invites to: they must exist on RSI.
+  test "a new RSI handle is checked against the RSI site before a captain joins" do
+    @guest.update_columns(rsi_username: nil)
+    login_as(@guest)
+    Codex::RsiHandle.stub(:exists?, false) do
+      assert_no_difference -> { EventUser.count } do
+        post event_join_path, params: join_params
+      end
+    end
+    assert_match "wasn't found on the RSI site", flash[:alert]
+    assert_nil @guest.reload.rsi_username
+
+    Codex::RsiHandle.stub(:exists?, ->(handle) { handle == "GuestPilot" }) do
+      post event_join_path, params: join_params
+    end
+    assert_equal "GuestPilot", @guest.reload.rsi_username
+    assert EventUser.exists?(user_id: @guest.id, event_id: @event.id)
+  end
+
+  test "crew handles are checked on RSI unless the account already passed RSI verify" do
+    host_ship = join(@host)
+    login_as(@guest)
+    crew_params = { event_ship_crew: { event_ship_id: host_ship.id, role: "Pilot", rsi_username: "GuestPilot" } }
+    Codex::RsiHandle.stub(:exists?, false) do
+      assert_no_difference -> { EventShipCrew.count } do
+        post event_ship_crews_path, params: crew_params, headers: { "Referer" => invite_url(id: @event.id) }
+      end
+      assert_match "wasn't found on the RSI site", flash[:alert]
+
+      @guest.update_columns(rsi_verify: true)
+      assert_difference -> { EventShipCrew.count } => 1 do
+        post event_ship_crews_path, params: crew_params, headers: { "Referer" => invite_url(id: @event.id) }
+      end
+    end
+    get invite_path(id: @event.id)
+    assert Nokogiri::HTML(response.body).at_css(".invite-roster .invite-crew-row .invite-verified"), "verified mark on the roster"
   end
 end

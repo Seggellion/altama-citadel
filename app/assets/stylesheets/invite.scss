@@ -204,6 +204,8 @@ $inv-navy: #000080;
   td:first-child { width: 1%; white-space: nowrap; }
   tr.invite-me td { background: #000080; color: #fff; code { color: #fff; } }
   tr.invite-crew-row td { color: #303030; font-size: 14px; padding-top: 2px; padding-bottom: 2px; }
+  .invite-verified { margin-left: 4px; color: #008000; font-weight: bold; font-size: 13px; }
+  tr.invite-me .invite-verified { color: #7fff7f; }
   .invite-crewlink { font-size: 12px; margin-left: 6px; text-decoration: underline; color: $inv-navy; white-space: nowrap; }
 }
 .w95 .invite-empty { background: #fff; @include inv-sunken; padding: 22px 10px; }

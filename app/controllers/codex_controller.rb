@@ -96,12 +96,23 @@ def event_join
     return redirect_to(back, alert: "Pick a ship model this event accepts.")
   end
   return redirect_to(back, alert: "Give your ship a name.") if ship_name.blank?
-  if current_user.rsi_username.blank? && params.dig(:event_user, :rsi_username).to_s.strip.blank?
-    return redirect_to(back, alert: "Enter your RSI handle.")
+  # The roster's RSI handles are what the host sends Star Citizen party invites to, so a handle
+  # added here must exist on the RSI site (same check as the crew form). A handle already on the
+  # account is kept as it is.
+  if current_user.rsi_username.blank?
+    handle = params.dig(:event_user, :rsi_username).to_s.strip
+    return redirect_to(back, alert: "Enter your RSI handle.") if handle.blank?
+    unless Codex::RsiHandle.exists?(handle)
+      return redirect_to(back, alert: "RSI handle '#{handle}' wasn't found on the RSI site. Check the spelling.")
+    end
+    begin
+      current_user.update!(rsi_username: handle)
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+      return redirect_to(back, alert: "The RSI handle '#{handle}' is already linked to another account.")
+    end
   end
 
   params[:event_user][:user_id] = current_user.id
-  update_rsi_username_if_blank
   usership = find_or_create_usership_for_current_user(ship_id, ship_name)
 
   events = invite.must_join_all? ? invite.series_events : [current_event]
@@ -126,7 +137,7 @@ end
   def verify_username
     rsi_username = params[:rsi_username]
 
-    @username_exists = rsi_username.to_s.match?(/\A[\w-]{1,60}\z/) && verify_rsi_username_exists(rsi_username)
+    @username_exists = Codex::RsiHandle.exists?(rsi_username)
 
     respond_to do |format|
     format.json { render json: { exists: @username_exists } }
@@ -146,16 +157,7 @@ end
   end
   
   def verify_rsi_username_exists(username)
-    url = URI.parse("https://robertsspaceindustries.com/citizens/#{username}")
-    request = Net::HTTP.new(url.host, url.port)
-    request.use_ssl = (url.scheme == "https")
-    response = request.request_head(url.path)
-  
-    # If the response is 200 OK, the user exists
-    response.code == '200'
-  rescue StandardError
-    # Handle any exceptions, possibly log them, and return false
-    false
+    Codex::RsiHandle.exists?(username)
   end
     # end of stuff for invite link feature
 
