@@ -222,6 +222,92 @@ $inv-navy: #000080;
 
 .w95 .invite-status > span { min-width: 120px; }
 
+// ---- Join crew page (codex/join_crew.html.erb) ----
+// Same window, over the crew-lounge art (crew_lobby.png: 384x256 art scaled 4x, nearest-neighbour).
+#invite-page.invite-page--crew { background: #141a2a image-url('crew_lobby.png') center 40% / cover no-repeat; }
+
+.w95.w95-window.crew-window { max-width: 900px; }
+
+.w95 .invite-hero.crew-hero { background: #141a2a image-url('crew_lobby.png') center 38% / cover no-repeat; }
+
+.w95 .crew-intro { margin: 8px 2px 0; font-size: 14px; }
+
+// A captain flies one ship per event, so each event is usually one card: lay the events out side by side.
+.w95 .crew-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0 12px;
+  align-items: start;
+}
+.w95 fieldset.w95-group.crew-event { margin: 12px 0 0; min-width: 0; }
+
+.w95 .crew-event-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  .invite-crewlink { font-size: 13px; text-decoration: underline; color: $inv-navy; white-space: nowrap; }
+}
+
+.w95 .crew-ships {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+// One ship: a raised panel with a station list and what the viewer can do.
+.w95 .crew-ship {
+  @include inv-raised;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .crew-ship-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    background: linear-gradient(to right, $inv-navy, #1084d0);
+    color: #fff;
+    code { font-size: 12px; color: #fff; white-space: nowrap; }
+    .crew-ship-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .crew-ship-count { font-size: 13px; white-space: nowrap; }
+  }
+  &.crew-ship--started .crew-ship-head,
+  &.crew-ship--full .crew-ship-head,
+  &.crew-ship--elsewhere .crew-ship-head { background: linear-gradient(to right, $inv-lo, #b5b5b5); }
+
+  .crew-stations { max-height: none; }
+  .crew-stations td:first-child { width: 40%; }
+  tr.crew-captain-row td { font-weight: normal; background: #f0f0f0; }
+  tr.crew-open-row td { color: #808080; font-style: italic; }
+  tr.crew-open-row td:first-child { font-style: normal; }
+  .crew-member { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  .crew-ship-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 28px;
+  }
+  .crew-aboard { color: #006000; font-weight: bold; }
+  .crew-inline-form { display: inline; margin: 0; }
+  .crew-small-btn { padding: 2px 10px; min-width: 0; font-size: 13px; }
+  tr.invite-me .crew-small-btn { color: #000; }
+
+  .crew-board-form {
+    width: 100%;
+    .w95-field { grid-template-columns: 88px 1fr; margin-bottom: 4px; }
+    .crew-board-cta { display: flex; justify-content: flex-end; margin-top: 6px; }
+    input[type=submit].invite-join { font-weight: bold; font-size: 15px; padding: 6px 22px; }
+  }
+}
+
 // Wide screens: dock the window left so the convoy stays visible beside it.
 @media (min-width: 1500px) {
   .invite-shell:not(.invite-shell--center) {
@@ -240,4 +326,8 @@ $inv-navy: #000080;
   .w95 .invite-hero .invite-title { font-size: 26px; }
   .w95 .invite-signup .w95-field { grid-template-columns: 1fr; }
   .w95 .invite-signup input[type=submit].invite-join { width: 100%; }
+  .w95 .crew-events { grid-template-columns: minmax(0, 1fr); }
+  .w95 .crew-event-bar { flex-direction: column; }
+  .w95 .crew-ship .crew-board-form .w95-field { grid-template-columns: 1fr; }
+  .w95 .crew-ship input[type=submit].invite-join { width: 100%; }
 }

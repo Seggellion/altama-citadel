@@ -73,10 +73,11 @@ class EventInviteTest < GiveawayIntegrationTestCase
     assert_redirected_to bsod_path
   end
 
-  test "join-crew sign-in redirects render without invite tags" do
+  test "join-crew sign-in redirects carry crew share tags, not invite tags" do
     get join_crew_path("HostPilot")
     assert_response :success
-    assert_nil Nokogiri::HTML(response.body).at_css("meta[property='og:title']")
+    assert_includes response.body, "discord_oauth"
+    assert_equal "Join HostPilot's crew", Nokogiri::HTML(response.body).at_css("meta[property='og:title']")["content"]
   end
 
   test "shows the event, host, seats, roster and the sign-up form" do

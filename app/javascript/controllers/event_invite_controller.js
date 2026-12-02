@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["localDate", "localDateTime", "utcNote", "countdown", "form", "submit", "rsi", "rsiStatus",
                     "window", "titlebar"]
-  static values = { start: String }
+  static values = { start: String, dragKey: { type: String, default: "invite_window_offset" } }
 
   connect() {
     this.start = this.startValue ? new Date(this.startValue) : null
@@ -32,7 +32,6 @@ export default class extends Controller {
   // ---- Dragging the window by its title bar (like the desktop's windows) ----
   // The window keeps its place in the page flow and is shifted with a transform, so the page
   // still scrolls normally when the window is taller than the screen. Off on phone widths.
-  static DRAG_KEY = "invite_window_offset"
 
   get draggable() {
     return this.hasWindowTarget && window.matchMedia("(min-width: 761px)").matches
@@ -61,13 +60,13 @@ export default class extends Controller {
     document.removeEventListener("pointermove", this.onDragMove)
     document.removeEventListener("pointerup", this.onDragEnd)
     document.removeEventListener("pointercancel", this.onDragEnd)
-    try { localStorage.setItem(this.constructor.DRAG_KEY, JSON.stringify(this.offset || { x: 0, y: 0 })) } catch (_e) {}
+    try { localStorage.setItem(this.dragKeyValue, JSON.stringify(this.offset || { x: 0, y: 0 })) } catch (_e) {}
   }
 
   restorePosition() {
     if (!this.draggable) return
     try {
-      const saved = JSON.parse(localStorage.getItem(this.constructor.DRAG_KEY) || "null")
+      const saved = JSON.parse(localStorage.getItem(this.dragKeyValue) || "null")
       if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) this.applyOffset(saved)
     } catch (_e) {}
   }

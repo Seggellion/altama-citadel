@@ -1,17 +1,23 @@
-<%# codex#invite for an event id that doesn't exist (deleted event, mistyped link). %>
-<div id="invite-page">
+<%# Not-found window for codex#invite (unknown event id) and codex#join_crew (unknown captain).
+    join_crew sets @missing_title and @missing_message. %>
+<div id="invite-page" class="<%= 'invite-page--crew' if @missing_title %>">
   <div class="invite-shell invite-shell--center">
     <div class="w95 w95-window invite-window invite-window--small" role="main">
       <div class="w95-titlebar">
-        <span class="invite-titlebar-name">Invitation</span>
+        <span class="invite-titlebar-name"><%= @missing_title || "Invitation" %></span>
         <%= link_to "×", desktop_path, class: "w95-close", title: "Close", aria: { label: "Close" } %>
       </div>
       <div class="w95-body">
         <div class="invite-state">
           <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
           <div>
-            <strong>This invitation can't be found.</strong>
-            <div>The event may have been cancelled or the link is mistyped. Ask the host for a new invite.</div>
+            <% if @missing_message %>
+              <strong>This crew link can't be found.</strong>
+              <div><%= @missing_message %></div>
+            <% else %>
+              <strong>This invitation can't be found.</strong>
+              <div>The event may have been cancelled or the link is mistyped. Ask the host for a new invite.</div>
+            <% end %>
           </div>
         </div>
         <div class="w95-actions">

@@ -1,23 +1,173 @@
+<%# Join crew (/join_crew/:username). A captain's ships on upcoming events, as a full-page Windows 95
+    window over the pixelated crew-lounge wallpaper. Data comes from Codex::CrewLobby (@crew_lobby).
+    Boarding posts to event_ship_crews#create, which checks the RSI handle; leaving and removing
+    crew go to event_ship_crews#destroy. %>
+<% lobby = @crew_lobby %>
+<% host_name = lobby.host_name %>
+<%= render "codex/join_crew_meta", lobby: lobby %>
 
-<div id="invite-container" class="crew">
+<div id="invite-page" class="invite-page--crew" data-controller="event-invite"
+     data-event-invite-drag-key-value="crew_window_offset">
+  <div class="invite-shell">
+    <div class="w95 w95-window invite-window crew-window" role="main" data-event-invite-target="window">
+      <div class="w95-titlebar" data-event-invite-target="titlebar" data-action="pointerdown->event-invite#startDrag">
+        <span class="invite-titlebar-name">
+          <%= image_tag "citadel_logo.png", alt: "", class: "invite-titlebar-icon" %>
+          Join Crew - <%= host_name %>'s fleet
+        </span>
+        <%= link_to "×", desktop_path, class: "w95-close", title: "Close", aria: { label: "Close" } %>
+      </div>
 
-<div class="invite-frame">
-<% unless @hosted_event_ships %>
-<h1>Crew aboard <%= @host.rsi_username %>'s fleet</h1>
+      <div class="w95-body">
+        <% { notice: "notice", alert: "alert" }.each do |key, css| %>
+          <% if flash[key].present? %>
+            <div class="w95-message <%= css %>" role="status">
+              <span class="w95-icon"><%= key == :alert ? "!" : "i" %></span>
+              <span><%= flash[key] %></span>
+            </div>
+          <% end %>
+        <% end %>
 
+        <div class="invite-hero crew-hero">
+          <div class="invite-hero-text">
+            <div class="invite-kicker"><%= lobby.viewer_is_host? ? "Your crew page" : "Crew call" %></div>
+            <h1 class="invite-title">Crew aboard <%= host_name %>'s ships</h1>
+            <div class="invite-hero-meta">
+              <% if lobby.ship_count.zero? %>
+                No ships on upcoming events
+              <% else %>
+                <%= pluralize(lobby.ship_count, "ship") %> on <%= pluralize(lobby.events.size, "upcoming event") %> · <%= lobby.crew_count %> crew aboard
+              <% end %>
+            </div>
+          </div>
+        </div>
 
-<%= render "/desktop/window3", task: @task %>
-  <% else %>
-  <window style="display:flex; align-items:center; justify-content:center;">
-User has no ship events
-</window>
-  <% end %>
+        <% if lobby.viewer_is_host? && lobby.ship_count.positive? %>
+          <p class="invite-sub crew-intro">Share this page's link to fill your stations. You can remove crew from your ships here.</p>
+        <% elsif lobby.ship_count.positive? %>
+          <p class="invite-sub crew-intro">Pick a free station on one of <%= host_name %>'s ships. Crew don't use a captain spot, and you can be aboard one ship per event.</p>
+        <% end %>
+
+        <% if lobby.events.empty? %>
+          <fieldset class="w95-group crew-event">
+            <legend>Upcoming ships</legend>
+            <div class="w95-empty invite-empty">
+              <%= host_name %> isn't flying a ship on any upcoming event yet.<br>
+              <%= lobby.viewer_is_host? ? "Sign up as a captain on an event invite, then share this page." : "Check back once they sign up as a captain." %>
+            </div>
+            <div class="w95-actions">
+              <%= link_to "Open the Citadel", desktop_path, class: "w95-btn w95-btn-default" %>
+            </div>
+          </fieldset>
+        <% end %>
+
+        <div class="crew-events">
+        <% lobby.events.each do |event, ships| %>
+          <fieldset class="w95-group crew-event" id="crew-event-<%= event.id %>">
+            <legend>
+              <%= event.title %> · <%= event.start_date ? Codex::EventTime.label(event.start_date, viewer_time_zone) : "Date TBA" %>
+            </legend>
+            <div class="crew-event-bar">
+              <span class="invite-sub"><%= event.started? ? "Underway: boarding is closed." : "Boarding open until launch." %></span>
+              <%= link_to "View invitation", invite_path(id: event.id), class: "invite-crewlink" %>
+            </div>
+
+            <div class="crew-ships">
+              <% ships.each do |ship| %>
+                <div class="crew-ship crew-ship--<%= ship.state %>" id="crew-ship-<%= ship.event_ship.id %>">
+                  <div class="crew-ship-head">
+                    <code><%= ship.label %></code>
+                    <span class="crew-ship-name">
+                      <strong><%= ship.model.presence || "Ship" %></strong><%= " \"#{ship.name}\"" if ship.name.present? %>
+                    </span>
+                    <span class="crew-ship-count" title="Crew stations filled"><%= ship.crew.size %>/<%= EventShipCrew::ROLES.size %></span>
+                  </div>
+
+                  <div class="w95-listview invite-listview crew-stations">
+                    <table>
+                      <thead><tr><th>Station</th><th>Crew</th></tr></thead>
+                      <tbody>
+                        <tr class="crew-captain-row">
+                          <td>Captain</td>
+                          <td><strong><%= host_name %></strong><% if lobby.host.rsi_verify %><span class="invite-verified" title="RSI verified handle">&#10003;</span><% end %></td>
+                        </tr>
+                        <% ship.crew.each do |crew| %>
+                          <% me = crew.user_id == current_user.id %>
+                          <% crew_name = Codex::Invite.display_name(crew.user) %>
+                          <tr class="<%= 'invite-me' if me %>">
+                            <td><%= crew.role.to_s.tr('-', ' ').presence || "Crew" %></td>
+                            <td>
+                              <span class="crew-member">
+                                <span><%= crew_name %><% if crew.user&.rsi_verify %><span class="invite-verified" title="RSI verified handle">&#10003;</span><% end %><%= " (you)" if me %></span>
+                                <% if lobby.viewer_is_host? %>
+                                  <%= button_to "Remove", event_ship_crew_path(crew), method: :delete, class: "w95-btn crew-small-btn",
+                                        form: { class: "crew-inline-form", data: { turbo_confirm: "Remove #{crew_name} from this ship?" } } %>
+                                <% end %>
+                              </span>
+                            </td>
+                          </tr>
+                        <% end %>
+                        <% ship.open_roles.each do |role| %>
+                          <tr class="crew-open-row">
+                            <td><%= role.tr('-', ' ') %></td>
+                            <td>open</td>
+                          </tr>
+                        <% end %>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="crew-ship-foot">
+                    <% case ship.state %>
+                    <% when :host %>
+                      <span class="invite-sub"><%= ship.open_roles.empty? ? "Every station is filled." : "Your ship · #{pluralize(ship.open_roles.size, 'station')} open." %></span>
+                    <% when :aboard %>
+                      <span class="crew-aboard">&#10003; You're aboard<%= " as #{ship.membership.role.tr('-', ' ')}" if ship.membership.role.present? %>.</span>
+                      <%= button_to "Leave ship", event_ship_crew_path(ship.membership), method: :delete, class: "w95-btn crew-small-btn",
+                            form: { class: "crew-inline-form", data: { turbo_confirm: "Leave #{host_name}'s ship?" } } %>
+                    <% when :elsewhere %>
+                      <span class="invite-sub">You're already flying or crewing another ship in this event.</span>
+                    <% when :started %>
+                      <span class="invite-sub">This event is underway. Boarding is closed.</span>
+                    <% when :full %>
+                      <span class="invite-sub">Every station is taken.</span>
+                    <% else %>
+                      <%= form_with scope: :event_ship_crew, url: event_ship_crews_path, method: :post, class: "crew-board-form",
+                            data: { turbo: false } do |form| %>
+                        <%= form.hidden_field :event_ship_id, value: ship.event_ship.id %>
+                        <div class="w95-field">
+                          <label for="crew_role_<%= ship.event_ship.id %>">Station</label>
+                          <select name="event_ship_crew[role]" id="crew_role_<%= ship.event_ship.id %>" required>
+                            <% ship.open_roles.each do |role| %>
+                              <option value="<%= role %>"><%= role.tr('-', ' ') %></option>
+                            <% end %>
+                          </select>
+                        </div>
+                        <div class="w95-field">
+                          <label for="crew_rsi_<%= ship.event_ship.id %>">RSI handle</label>
+                          <input type="text" name="event_ship_crew[rsi_username]" id="crew_rsi_<%= ship.event_ship.id %>"
+                                 value="<%= current_user.rsi_username %>" required autocomplete="off" spellcheck="false"
+                                 placeholder="Your Star Citizen handle">
+                        </div>
+                        <div class="crew-board-cta">
+                          <%= form.submit "Board ship", class: "w95-btn-default invite-join" %>
+                        </div>
+                      <% end %>
+                    <% end %>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </fieldset>
+        <% end %>
+        </div>
+      </div>
+
+      <div class="w95-status invite-status">
+        <span><%= pluralize(lobby.ship_count, "ship") %></span>
+        <span><%= lobby.crew_count %> crew aboard</span>
+        <span>Signed in as <%= current_user.username %></span>
+      </div>
     </div>
   </div>
-
-  <style>
-  turbo-frame, form{
-    display:flex;
-    flex-direction:column;
-  }
-  </style>
+</div>

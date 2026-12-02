@@ -38,37 +38,25 @@ class CodexController < ApplicationController
 
 
   
+# /join_crew/:username: a captain's ships on upcoming events, which anyone can board as crew.
 def join_crew
-    # 1. Find the Host User
-    
-      session[:captain] = params[:username]
-    if user_signed_in?
-    
-    @host = User.where('lower(rsi_username) = ?', params[:username].downcase).first!
-@host_ships = @host.hosted_event_ships.includes(:event, usership: :ship)
-@event = @host.latest_hosted_event
- 
-      
-    @task = join_crew_task
+  host = User.where('lower(rsi_username) = ?', params[:username].to_s.downcase).first
 
-    # 2. Find upcoming/active events to scope our search
-    # (Assuming you want to hide ships from old events. Adjust logic as needed.)
-    upcoming_event_ids = Event.where("start_date >= ?", Date.today).pluck(:id)
-
-    # 3. Find EventShips where:
-    #    a) The Usership belongs to the Host
-    #    b) The Event is upcoming
-    @host_ships = EventShip.joins(:usership)
-                           .where(userships: { user_id: @host.id })
-                           .where(event_id: upcoming_event_ids)
-                           .includes(:event, :event_ship_crews, usership: :ship)
-    else
+  unless user_signed_in?
+    # Discord sign-in brings them back here (Users::OmniauthCallbacksController#discord).
+    session[:captain] = params[:username]
+    @crew_lobby = host && Codex::CrewLobby.new(host, nil) # share tags for link previews
     render 'auto_redirect_to_discord' and return
-
-    end
-  rescue ActiveRecord::RecordNotFound
-    redirect_to root_path, alert: "Captain #{params[:username]} not found."
   end
+
+  session.delete(:captain)
+  unless host
+    @missing_title = "Join Crew"
+    @missing_message = "No captain with the RSI handle \"#{params[:username]}\" was found. Check the link with the captain."
+    render 'invite_missing', status: :not_found and return
+  end
+  @crew_lobby = Codex::CrewLobby.new(host, current_user)
+end
 
 def thank_you
     # You can set variables here if you want to display them (e.g., @user = current_user)

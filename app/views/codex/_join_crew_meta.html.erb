@@ -1,0 +1,35 @@
+<%# Share-link tags for a captain's join-crew page. Rendered for signed-out visitors too,
+    because link unfurlers never sign in. %>
+<% host_name = lobby.host_name %>
+<% next_event = lobby.events.first&.first %>
+<% facts = if lobby.ship_count.zero?
+             "#{host_name} isn't flying on an upcoming event yet."
+           else
+             open_stations = lobby.events.sum { |_, ships| ships.sum { |ship| ship.event.started? ? 0 : ship.open_roles.size } }
+             ["#{pluralize(lobby.ship_count, 'ship')} on #{pluralize(lobby.events.size, 'upcoming event')}",
+              "#{pluralize(open_stations, 'station')} open",
+              ("Next: #{next_event.title}, #{Codex::EventTime.public_label(next_event.start_date)}" if next_event&.start_date)].compact.join(" · ")
+           end %>
+<% summary = "#{facts}\nBoard a ship as crew. Sign in with Discord." %>
+<% title = "Join #{host_name}'s crew" %>
+<% image = image_url("crew_lobby.png") %>
+<% url = join_crew_url(username: lobby.host.rsi_username) %>
+<% content_for :title, "#{title} | Altama Citadel" %>
+<% content_for :head do %>
+  <meta name="description" content="<%= summary %>">
+  <meta name="theme-color" content="#000080">
+  <link rel="canonical" href="<%= url %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Altama Citadel">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= summary %>">
+  <meta property="og:url" content="<%= url %>">
+  <meta property="og:image" content="<%= image %>">
+  <meta property="og:image:width" content="1536">
+  <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="Pixel-art Altama crew around a table in a ship's mess">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= summary %>">
+  <meta name="twitter:image" content="<%= image %>">
+<% end %>

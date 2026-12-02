@@ -6,6 +6,7 @@ class EventShipCrew < ApplicationRecord
   ROLES = %w[Pilot Co-Pilot Payload-Specialist Engineer Technician Passenger].freeze
 
   validates :role, inclusion: { in: ROLES }, allow_nil: true
+  validates :role, uniqueness: { scope: :event_ship_id, message: "is already taken on this ship" }, allow_nil: true, on: :create
   validates :user_id, uniqueness: { scope: :event_ship_id, message: "is already crew on this ship" }
   validate :one_place_per_event, on: :create
 
