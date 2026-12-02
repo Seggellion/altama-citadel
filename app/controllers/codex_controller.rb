@@ -40,7 +40,9 @@ class CodexController < ApplicationController
   
 # /join_crew/:username: a captain's ships on upcoming events, which anyone can board as crew.
 def join_crew
-  host = User.where('lower(rsi_username) = ?', params[:username].to_s.downcase).first
+  # Links normally carry the captain's RSI handle; a Discord username works too.
+  handle = params[:username].to_s.downcase
+  host = User.where('lower(rsi_username) = ?', handle).first || User.where('lower(username) = ?', handle).first
 
   unless user_signed_in?
     # Discord sign-in brings them back here (Users::OmniauthCallbacksController#discord).

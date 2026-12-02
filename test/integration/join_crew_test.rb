@@ -28,9 +28,38 @@ class JoinCrewTest < GiveawayIntegrationTestCase
     get join_crew_path("HostPilot")
     assert_includes response.body, "discord_oauth"
     assert_equal "HostPilot", session[:captain]
-    desc = page.at_css("meta[property='og:description']")["content"]
-    assert_includes desc, "1 ship on 1 upcoming event"
-    assert_includes desc, "6 stations open"
+  end
+
+  test "share links unfurl with the next event, time, captain, ship and open stations" do
+    EventShipCrew.create!(user: make_user("crew", rsi_username: "CrewPilot"), event_ship: @host_ship, role: "Engineer")
+    get join_crew_path("HostPilot"), headers: { "User-Agent" => "Mozilla/5.0 (compatible; Discordbot/2.0)" }
+    meta = ->(attr, key) { page.at_css("meta[#{attr}='#{key}']")&.[]("content") }
+    assert_equal "Join / Manage HostPilot's crew: Desert Convoy Run", meta.("property", "og:title")
+    desc = meta.("property", "og:description")
+    assert_includes desc, "Desert Convoy Run"
+    assert_includes desc, @event.start_date.utc.strftime("%H:%M UTC")
+    assert_includes desc, "Captain HostPilot"
+    assert_includes desc, %(Starfarer Gemini "Desert Rose")
+    assert_includes desc, "1 of 6 stations crewed"
+    assert_includes desc, "Open: Pilot, Co Pilot, Payload Specialist, Technician, Passenger"
+    assert_equal @event.start_date.iso8601, meta.("property", "event:start_time")
+    assert_equal "5 open · Starfarer Gemini \"Desert Rose\" (ALT-#{@host_ship.ship_fid})", meta.("name", "twitter:data2")
+    assert_match %r{/assets/crew_lobby.*\.png\z}, meta.("property", "og:image")
+    assert_match %r{/join_crew/HostPilot\z}, meta.("property", "og:url")
+  end
+
+  test "a captain found by Discord username still gets share tags" do
+    @host.update_columns(rsi_username: nil)
+    get join_crew_path(@host.username)
+    assert_includes page.at_css("meta[property='og:title']")["content"], "Join / Manage"
+    assert_match %r{/join_crew/#{@host.username}\z}, page.at_css("meta[property='og:url']")["content"]
+  end
+
+  test "a captain with no upcoming ships still unfurls" do
+    @event.update_columns(start_date: 2.days.ago)
+    get join_crew_path("HostPilot")
+    assert_equal "Join / Manage HostPilot's crew", page.at_css("meta[property='og:title']")["content"]
+    assert_includes page.at_css("meta[property='og:description']")["content"], "isn't flying a ship on an upcoming event"
   end
 
   test "shows the captain's ships as a Win95 window with stations and a board form" do

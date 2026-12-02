@@ -1,19 +1,31 @@
-<%# Share-link tags for a captain's join-crew page. Rendered for signed-out visitors too,
-    because link unfurlers never sign in. %>
+<%# Share-link tags for a captain's join-crew page (Open Graph, Twitter/X card, Discord embed colour),
+    with the same detail as an event invite: next event and time, the ship, open stations, crew.
+    Rendered for signed-out visitors too, because link unfurlers never sign in. %>
 <% host_name = lobby.host_name %>
-<% next_event = lobby.events.first&.first %>
-<% facts = if lobby.ship_count.zero?
-             "#{host_name} isn't flying on an upcoming event yet."
-           else
-             open_stations = lobby.events.sum { |_, ships| ships.sum { |ship| ship.event.started? ? 0 : ship.open_roles.size } }
-             ["#{pluralize(lobby.ship_count, 'ship')} on #{pluralize(lobby.events.size, 'upcoming event')}",
-              "#{pluralize(open_stations, 'station')} open",
-              ("Next: #{next_event.title}, #{Codex::EventTime.public_label(next_event.start_date)}" if next_event&.start_date)].compact.join(" · ")
-           end %>
-<% summary = "#{facts}\nBoard a ship as crew. Sign in with Discord." %>
-<% title = "Join #{host_name}'s crew" %>
+<% boardable = lobby.events.reject { |event, _| event.started? } %>
+<% next_event, next_ships = boardable.first %>
+<% next_ship = next_ships&.first %>
+<% open_stations = boardable.sum { |_, ships| ships.sum { |ship| ship.open_roles.size } } %>
+<% when_text = next_event&.start_date ? Codex::EventTime.public_label(next_event.start_date) : "Date TBA" %>
+<% ship_text = next_ship && [next_ship.model.presence, (%("#{next_ship.name}") if next_ship.name.present?), ("(#{next_ship.label})" if next_ship.fid.present?)].compact.join(" ") %>
+<% stations_text = next_ship && (next_ship.open_roles.any? ? "Open: #{next_ship.open_roles.map { |r| r.tr('-', ' ') }.join(', ')}" : "Every station filled") %>
+<% crew_text = next_ship && "#{next_ship.crew.size} of #{EventShipCrew::ROLES.size} stations crewed" %>
+<% summary = if next_event
+               lines = [
+                 [next_event.title, when_text, "Captain #{host_name}"].join(" · "),
+                 [ship_text.presence, crew_text].compact.join(" · "),
+                 stations_text
+               ]
+               lines << "#{host_name} also flies #{pluralize(boardable.size - 1, 'more upcoming event')}." if boardable.size > 1
+               lines << "Board as crew: sign in with Discord and pick a station."
+               lines.join("\n")
+             else
+               "#{host_name} isn't flying a ship on an upcoming event yet. Sign in with Discord to see their crew page."
+             end %>
+<% title = "Join / Manage #{host_name}'s crew" %>
+<% title += ": #{next_event.title}" if next_event %>
 <% image = image_url("crew_lobby.png") %>
-<% url = join_crew_url(username: lobby.host.rsi_username) %>
+<% url = join_crew_url(username: lobby.host.rsi_username.presence || lobby.host.username) %>
 <% content_for :title, "#{title} | Altama Citadel" %>
 <% content_for :head do %>
   <meta name="description" content="<%= summary %>">
@@ -28,8 +40,15 @@
   <meta property="og:image:width" content="1536">
   <meta property="og:image:height" content="1024">
   <meta property="og:image:alt" content="Pixel-art Altama crew around a table in a ship's mess">
+  <% if next_event&.start_date %><meta property="event:start_time" content="<%= next_event.start_date.iso8601 %>"><% end %>
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= title %>">
   <meta name="twitter:description" content="<%= summary %>">
   <meta name="twitter:image" content="<%= image %>">
+  <% if next_event %>
+    <meta name="twitter:label1" content="When">
+    <meta name="twitter:data1" content="<%= when_text %>">
+    <meta name="twitter:label2" content="Open stations">
+    <meta name="twitter:data2" content="<%= open_stations.zero? ? "Full" : "#{open_stations} open" %><%= " · #{ship_text}" if ship_text.present? %>">
+  <% end %>
 <% end %>

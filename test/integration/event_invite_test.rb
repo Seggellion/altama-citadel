@@ -77,7 +77,7 @@ class EventInviteTest < GiveawayIntegrationTestCase
     get join_crew_path("HostPilot")
     assert_response :success
     assert_includes response.body, "discord_oauth"
-    assert_equal "Join HostPilot's crew", Nokogiri::HTML(response.body).at_css("meta[property='og:title']")["content"]
+    assert_equal "Join / Manage HostPilot's crew", Nokogiri::HTML(response.body).at_css("meta[property='og:title']")["content"]
   end
 
   test "shows the event, host, seats, roster and the sign-up form" do
