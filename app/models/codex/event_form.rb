@@ -2,6 +2,9 @@ module Codex
   # Backs the Codex timeline's event panel: the "New event / series" wizard and the event edit
   # tabs. Validates the input (Event itself has no validations) and creates or updates the
   # Event / EventSeries records.
+  #
+  # Dates arrive as datetime-local values with no zone; they are read in time_zone (the viewer's
+  # zone, sent by the form) and stored as UTC instants. See Codex::EventTime.
   class EventForm
     include ActiveModel::Model
     include ActiveModel::Attributes
@@ -15,7 +18,6 @@ module Codex
     attribute :title, :string
     attribute :event_type, :integer
     attribute :description, :string
-    attribute :start_date, :datetime
     attribute :open, :boolean, default: true
     attribute :maximum_attendees, :integer
     attribute :keyword_required, :string
@@ -24,7 +26,7 @@ module Codex
     attribute :must_join_all, :boolean, default: true
 
     # Series dates: [{ "start_date" => Time, "title" => String }, ...]
-    attr_reader :series_rows
+    attr_reader :series_rows, :start_date, :time_zone
 
     validates :kind, inclusion: { in: KINDS }
     validates :title, presence: true, length: { maximum: 120 }
@@ -33,8 +35,8 @@ module Codex
     validates :capture_limit, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
     validate :series_rows_valid, if: :series?
 
-    def self.from_event(event)
-      new(kind: "event", title: event.title, event_type: event.event_type, description: event.description,
+    def self.from_event(event, time_zone: nil)
+      new(time_zone: time_zone, kind: "event", title: event.title, event_type: event.event_type, description: event.description,
           start_date: event.start_date, open: event.open.nil? ? false : event.open,
           maximum_attendees: event.maximum_attendees, keyword_required: event.keyword_required,
           capture_limit: event.capture_limit, tournament_id: event.tournament_id)
@@ -42,9 +44,29 @@ module Codex
 
     def initialize(attributes = {})
       attributes = attributes.to_h.stringify_keys
+      # The zone first: start_date and the series rows are read in it.
+      self.time_zone = attributes.delete("time_zone")
       rows = attributes.delete("series_rows")
+      start = attributes.delete("start_date")
       super(attributes)
+      self.start_date = start
       self.series_rows = rows
+    end
+
+    def assign_attributes(attributes)
+      attributes = attributes.to_h.stringify_keys
+      self.time_zone = attributes.delete("time_zone") if attributes.key?("time_zone")
+      self.start_date = attributes.delete("start_date") if attributes.key?("start_date")
+      super(attributes)
+    end
+
+    # An IANA zone name ("America/Toronto"); unknown or blank falls back to the org zone.
+    def time_zone=(name)
+      @time_zone = Codex::EventTime.zone_for(name) || Codex::EventTime.org_zone
+    end
+
+    def start_date=(value)
+      @start_date = parse_time(value)
     end
 
     def series_rows=(rows)
@@ -124,12 +146,7 @@ module Codex
     end
 
     def parse_time(value)
-      return value if value.is_a?(Time) || value.is_a?(ActiveSupport::TimeWithZone)
-      return nil if value.blank?
-
-      Time.zone.parse(value.to_s)
-    rescue ArgumentError
-      nil
+      Codex::EventTime.parse(value, time_zone || Codex::EventTime.org_zone)
     end
 
     def new_staff_code

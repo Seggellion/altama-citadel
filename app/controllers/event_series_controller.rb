@@ -66,7 +66,7 @@ class EventSeriesController < ApplicationController
           for i in 0..total_events
             Event.create(event_series_id: @event_series.id ,title: params[:event_series]["title_#{i}".to_sym], owner_id:current_user.id,
             maximum_attendees: params[:event_series][:maximum_attendees],keyword_required:params[:event_series][:keyword_required],
-            start_date:params[:event_series]["start_date_#{i}".to_sym])
+            start_date: Codex::EventTime.parse(params[:event_series]["start_date_#{i}".to_sym], viewer_time_zone))
       
             end
 

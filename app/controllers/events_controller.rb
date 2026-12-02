@@ -98,8 +98,11 @@ class EventsController < ApplicationController
 
     # Only allow a list of trusted parameters through. owner_id is not accepted from the form:
     # the creator becomes the owner, and ownership can't be reassigned through this endpoint.
+    # start_date is typed in the viewer's time zone (datetime-local has no zone) and stored as UTC.
     def event_params
-      params.require(:event).permit(:title, :start_date, :capture_limit, :tournament_id,
+      attrs = params.require(:event).permit(:title, :start_date, :capture_limit, :tournament_id,
        :description, :event_type, :keyword_required, :maximum_attendees, :open)
+      attrs[:start_date] = Codex::EventTime.parse(attrs[:start_date], viewer_time_zone) if attrs.key?(:start_date)
+      attrs
     end
 end

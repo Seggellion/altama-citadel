@@ -12,8 +12,9 @@
   <div class="enc-panel__content" data-panel-mode="wizard">
     <%= render "codex_events/titlebar", title: "NEW EVENT", series_title: "NEW SERIES" %>
     <%= form_with url: codex_events_path, scope: :codex_event, html: { class: "enc-wizard", novalidate: true },
-                  data: { codex_event_panel_target: "form", mode: "wizard", initial_step: initial_step,
+                  data: { codex_event_panel_target: "form", mode: "wizard", initial_step: initial_step, time_zone: @form.time_zone.tzinfo.name,
                           action: "submit->codex-event-panel#submitWizard input->codex-event-panel#fieldInput change->codex-event-panel#fieldInput" } do %>
+      <%= hidden_field_tag "codex_event[time_zone]", @form.time_zone.tzinfo.name, id: "codex_event_time_zone" %>
       <div class="enc-wizard__body">
         <ol class="enc-wizard__rail" aria-label="Steps">
           <li data-codex-event-panel-target="railStep" data-step="1"><span class="enc-wizard__badge">1</span> What</li>

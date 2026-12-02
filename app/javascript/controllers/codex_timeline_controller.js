@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { formatLocal } from "local_time"
 
 // Encarta-style horizontally scrolling Codex timeline.
 // Items carry their position as a CSS custom property --y (fractional years from the canvas
@@ -331,10 +332,17 @@ export default class extends Controller {
     link.hidden = !data.articleUrl
     if (data.articleUrl) link.href = data.articleUrl
     else link.removeAttribute("href")
-    // Org events: real-world date, attendance and "More ▸" (opens the pull-out panel).
+    // Org events: real-world date, attendance and "More ▸" (opens the pull-out panel). With a
+    // start instant, both dates are shown in the browser's own time zone.
     const real = popup.querySelector('[data-field="real"]')
-    real.textContent = data.realDate || ""
-    real.hidden = !data.realDate
+    const start = data.start ? new Date(data.start) : null
+    if (start && !isNaN(start)) {
+      popup.querySelector('[data-field="date"]').textContent = formatLocal(start, "sc-datetime", Number(data.scOffset) || 0)
+      real.textContent = `${formatLocal(start, "datetime")} · ${start.toISOString().slice(11, 16)} UTC`
+    } else {
+      real.textContent = data.realDate || ""
+    }
+    real.hidden = !real.textContent
     const attendance = popup.querySelector('[data-field="attendance"]')
     attendance.textContent = data.attendance || ""
     attendance.hidden = !data.attendance

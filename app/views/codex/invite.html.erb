@@ -6,7 +6,7 @@
 <%= render "codex/invite_meta", invite: @invite %>
 
 <div id="invite-page" data-controller="event-invite"
-     data-event-invite-start-value="<%= start&.iso8601 %>">
+     data-event-invite-start-value="<%= start&.utc&.iso8601 %>">
   <div class="invite-shell">
     <div class="w95 w95-window invite-window" role="main">
       <div class="w95-titlebar">
@@ -35,7 +35,7 @@
             <h1 class="invite-title"><%= event.title %></h1>
             <div class="invite-hero-meta">
               <% if start %>
-                <time datetime="<%= start.iso8601 %>" data-event-invite-target="localDate"><%= start.utc.strftime("%a %b %-d, %Y · %H:%M UTC") %></time>
+                <time datetime="<%= start.utc.iso8601 %>" data-event-invite-target="localDate"><%= Codex::EventTime.label(start, viewer_time_zone) %></time>
               <% else %>
                 Date to be announced
               <% end %>
@@ -52,8 +52,9 @@
                 <th>When</th>
                 <td>
                   <% if start %>
-                    <strong data-event-invite-target="localDateTime"><%= start.utc.strftime("%A, %B %-d, %Y at %H:%M UTC") %></strong>
-                    <div class="invite-sub" data-event-invite-target="utcNote" hidden><%= start.utc.strftime("%H:%M UTC") %></div>
+                    <% local_start = start.in_time_zone(viewer_time_zone) %>
+                    <strong data-event-invite-target="localDateTime"><%= local_start.strftime("%A, %B %-d, %Y") %> at <%= Codex::EventTime.clock(local_start) %></strong>
+                    <div class="invite-sub" data-event-invite-target="utcNote"><%= Codex::EventTime.utc_clock(start) %></div>
                   <% else %>
                     To be announced
                   <% end %>
@@ -217,7 +218,7 @@
                   <% @invite.series_events.each do |series_event| %>
                     <li class="<%= 'current' if series_event.id == event.id %>">
                       <span><%= series_event.title %></span>
-                      <span><%= series_event.start_date ? series_event.start_date.utc.strftime("%b %-d · %H:%M UTC") : "TBA" %></span>
+                      <span><%= series_event.start_date ? codex_time_tag(series_event.start_date) : "TBA" %></span>
                     </li>
                   <% end %>
                 </ul>

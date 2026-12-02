@@ -1,12 +1,19 @@
-<%# Step / tab "When": one date and time, or (wizard only) the dates of a new series. %>
+<%# Step / tab "When": one date and time, or (wizard only) the dates of a new series. Times are
+    entered and shown in form.time_zone (the viewer's zone) and stored as UTC. %>
+<% zone = form.time_zone %>
+<p class="enc-zone-note" data-zone-note>
+  Times are in <strong>your time zone</strong>: <span data-zone-label><%= codex_zone_label(zone) %></span>.
+  Members see them converted to their own time zone.
+</p>
 <div data-kind-only="event">
   <fieldset class="enc-group">
     <legend>Date and time</legend>
-    <%= codex_field(form, :start_date, label: "Starts:", for_id: "codex_event_start_date", hint: "Enter UTC time.") do %>
-      <%= datetime_local_field_tag "codex_event[start_date]", codex_datetime_value(form.start_date),
+    <%= codex_field(form, :start_date, label: "Starts:", for_id: "codex_event_start_date") do %>
+      <%= datetime_local_field_tag "codex_event[start_date]", codex_datetime_value(form.start_date, zone),
                                    id: "codex_event_start_date", class: "enc-input", required: true,
+                                   aria: { describedby: "codex_event_start_date_preview" },
                                    data: { action: "input->codex-event-panel#preview" } %>
-      <span class="enc-sc-preview" data-sc-preview></span>
+      <span class="enc-sc-preview" id="codex_event_start_date_preview" data-sc-preview></span>
     <% end %>
   </fieldset>
 </div>
@@ -17,14 +24,14 @@
       <legend>Dates in this series</legend>
       <% series_error = form.errors.full_messages_for(:series_rows).first %>
       <% if series_error %><p class="enc-field__error" role="alert"><%= series_error %></p><% end %>
-      <p class="enc-group__hint">One row per date (UTC). Rows left empty are ignored.</p>
+      <p class="enc-group__hint">One row per date, in your time zone. Rows left empty are ignored.</p>
       <ol class="enc-rows" data-codex-event-panel-target="rows" data-max="<%= Codex::EventForm::MAX_SERIES_DATES %>">
         <% rows = form.series_rows.presence || [nil, nil] %>
         <% rows.each_with_index do |row, index| %>
-          <%= render "codex_events/row", row: row, error: form.series_row_error(index) %>
+          <%= render "codex_events/row", row: row, zone: zone, error: form.series_row_error(index) %>
         <% end %>
       </ol>
-      <template data-codex-event-panel-target="rowTemplate"><%= render "codex_events/row", row: nil %></template>
+      <template data-codex-event-panel-target="rowTemplate"><%= render "codex_events/row", row: nil, zone: zone %></template>
       <div class="enc-rows__bar">
         <button type="button" class="enc-btn" data-codex-event-panel-target="addRow"
                 data-action="codex-event-panel#addRow">+ <u>A</u>dd date</button>

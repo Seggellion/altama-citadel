@@ -8,8 +8,8 @@
     <div class="enc-panel__body">
       <h2 class="enc-panel__heading"><%= event.title %></h2>
       <p class="enc-panel__date">
-        <strong><%= codex_sc_datetime(event.start_date) %></strong>
-        <span class="enc-panel__real"><%= codex_real_datetime(event.start_date) %></span>
+        <strong><%= codex_time_tag(event.start_date, style: "sc-datetime") %></strong>
+        <span class="enc-panel__real"><%= codex_time_tag(event.start_date) %><% if event.start_date %> · <%= Codex::EventTime.utc_clock(event.start_date) %><% end %></span>
       </p>
 
       <dl class="enc-facts">

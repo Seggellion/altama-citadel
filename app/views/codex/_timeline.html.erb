@@ -2,7 +2,7 @@
 <% unless Codex::Timeline.available? %>
   <%= render "codex/timeline/unavailable" %>
 <% else %>
-<% timeline = Codex::Timeline.new %>
+<% timeline = Codex::Timeline.new(zone: viewer_time_zone) %>
 <div class="enc-timeline"
      data-controller="codex-timeline"
      data-codex-timeline-start-value="<%= timeline.start_year %>"

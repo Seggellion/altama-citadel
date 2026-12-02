@@ -27,7 +27,7 @@
           <ul class="enc-listbox enc-listbox--events">
             <% @series_events.each do |event| %>
               <li>
-                <span class="enc-listbox__date"><%= codex_sc_datetime(event.start_date) %></span>
+                <span class="enc-listbox__date"><%= codex_time_tag(event.start_date, style: "sc-datetime") %></span>
                 <span class="enc-listbox__name"><%= event.title %></span>
                 <%= link_to "Edit", edit_codex_event_path(event), class: "enc-btn enc-btn--small enc-btn--text" %>
               </li>

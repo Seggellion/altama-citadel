@@ -7,17 +7,18 @@ module Codex
 
     module_function
 
-    # SC year of a real-world time, using the Codex time zone for the year boundary.
-    def sc_year(time)
-      time.in_time_zone(ZONE).year + OFFSET
+    # SC year of a real-world time. The year boundary follows zone (default: the org zone);
+    # views pass the viewer's zone so the year agrees with the date they are shown.
+    def sc_year(time, zone = ZONE)
+      time.in_time_zone(zone).year + OFFSET
     end
 
     # The present SC year. ENV["CODEX_NOW_YEAR"] (an SC year, e.g. "2956") overrides it.
-    def current_sc_year
+    def current_sc_year(zone = ZONE)
       override = ENV["CODEX_NOW_YEAR"].to_s.strip
       return Integer(override, 10) if override.match?(/\A-?\d+\z/)
 
-      sc_year(Time.current)
+      sc_year(Time.current, zone)
     end
 
     # Real-world year for an SC year.

@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::Base
    include EventPermissions
+   include ViewerTimeZone
    rescue_from StandardError, with: :handle_error if Rails.env.production?
    layout :resolve_layout
 

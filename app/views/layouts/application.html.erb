@@ -4,6 +4,7 @@
     <title><%= content_for?(:title) ? yield(:title) : "AltamaCitadel" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= yield :head %>
+    <%= render "layouts/time_zone" %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= favicon_link_tag asset_path('citadel_logo.png') %>

@@ -2,7 +2,8 @@
     Rendered for signed-out visitors too, because link unfurlers never sign in. %>
 <% event = invite.event %>
 <% start = event.start_date %>
-<% when_text = start ? start.utc.strftime("%a %b %-d, %Y · %H:%M UTC") : "Date TBA" %>
+<%# Link previews don't know the reader's zone: show the org zone and UTC. %>
+<% when_text = start ? Codex::EventTime.public_label(start) : "Date TBA" %>
 <% seats = invite.capacity ? (invite.full? ? "Full (#{invite.capacity} seats)" : "#{invite.seats_left} of #{invite.capacity} seats open") : "#{invite.attendee_count} going" %>
 <% facts = [when_text, ("Hosted by #{invite.host_name}" if invite.host_name), seats, invite.ship_requirement].compact.join(" · ") %>
 <% summary = event.description.present? ? "#{facts}\n#{truncate(event.description.squish, length: 220)}" : "#{facts}\nYou're invited. Sign up with Discord." %>

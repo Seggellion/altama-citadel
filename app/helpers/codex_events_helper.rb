@@ -5,21 +5,42 @@ module CodexEventsHelper
     can_manage_event?(event)
   end
 
-  # "Jan 10, 2956 · 20:00": the SC date of a stored time (stored and entered as UTC wall time).
+  # "Jan 10, 2956 · 8:00 PM EST": the SC date and time in the viewer's zone (plain text).
   def codex_sc_datetime(time)
-    return "Undated" unless time
-
-    "#{time.strftime('%b')} #{time.day}, #{time.year + Codex::Calendar::OFFSET} · #{time.strftime('%H:%M')}"
+    Codex::EventTime.sc_label(time, viewer_time_zone)
   end
 
-  # "Jan 10, 2026 20:00 UTC": the real-world date, shown small next to the SC date.
+  # "Sat, Jan 10, 2026 · 8:00 PM EST · 01:00 UTC": real-world time in the viewer's zone (plain text).
   def codex_real_datetime(time)
-    time ? time.strftime("%b %-d, %Y %H:%M UTC") : ""
+    return "" unless time
+
+    "#{Codex::EventTime.label(time, viewer_time_zone)} · #{Codex::EventTime.utc_clock(time)}"
   end
 
-  # Value for a datetime-local input.
-  def codex_datetime_value(time)
-    time&.strftime("%Y-%m-%dT%H:%M")
+  # <time datetime="…Z" data-local="…">, rendered in the viewer's zone and re-formatted in the
+  # browser's zone by local_time.js. style: "datetime", "sc-datetime", "date" or "time".
+  def codex_time_tag(time, style: "datetime", zone: viewer_time_zone)
+    return content_tag(:span, "Undated") unless time
+
+    text = case style
+           when "sc-datetime" then Codex::EventTime.sc_label(time, zone)
+           when "date" then time.in_time_zone(zone).strftime("%b %-d")
+           when "time" then Codex::EventTime.clock(time.in_time_zone(zone))
+           else Codex::EventTime.label(time, zone)
+           end
+    data = { local: style }
+    data[:sc_offset] = Codex::Calendar::OFFSET if style == "sc-datetime"
+    content_tag(:time, text, datetime: time.utc.iso8601, data: data)
+  end
+
+  # Value for a datetime-local input: the wall-clock time in zone.
+  def codex_datetime_value(time, zone = viewer_time_zone)
+    Codex::EventTime.input_value(time, zone)
+  end
+
+  # "Toronto (EST, UTC−05:00)"
+  def codex_zone_label(zone = viewer_time_zone, at: Time.current)
+    Codex::EventTime.zone_label(zone, at)
   end
 
   def codex_attendee_count(event)

@@ -143,7 +143,7 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     rally = org.find { |e| e["data-title"] == "Daymar Rally" }
     assert_equal "2 attended", rally.at_css(".enc-entry__attendance").text.strip
     assert_equal "1 signed up", org.find { |e| e["data-title"] == "Next Rally" }.at_css(".enc-entry__attendance").text.strip
-    assert_equal "Jan 10, 2956", rally["data-date"]
+    assert_match(/\AJan 10, 2956 · 3:00 PM EST\z/, rally["data-date"])
     assert_match "AcePilot", rally["data-caption"], "attendee names are searchable"
 
     assert_equal "2 attended", rally["data-attendance"], "caption card attendance"

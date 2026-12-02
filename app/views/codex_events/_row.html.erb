@@ -2,7 +2,7 @@
 <% error = local_assigns[:error] %>
 <li class="enc-row<%= ' has-error' if error %>">
   <input type="datetime-local" class="enc-input enc-row__date" name="codex_event[series_rows][][start_date]"
-         value="<%= row && codex_datetime_value(row['start_date']) || row&.dig('raw_start_date') %>" required
+         value="<%= row && codex_datetime_value(row['start_date'], zone) || row&.dig('raw_start_date') %>" required
          aria-label="Date" data-action="input->codex-event-panel#preview">
   <input type="text" class="enc-input enc-row__title" name="codex_event[series_rows][][title]"
          value="<%= row&.dig('title') %>" maxlength="120" placeholder="Title (optional)" aria-label="Title for this date">

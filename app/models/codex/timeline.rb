@@ -9,7 +9,7 @@ module Codex
     # Attendee data the org event items and their join/leave popups read, preloaded once.
     ORG_EVENT_PRELOADS = [{ event_users: :user }, { event_ships: [:usership, { event_ship_crews: :user }] }].freeze
 
-    attr_reader :entries, :eras, :org_events, :undated_events, :present_year, :start_year, :end_year
+    attr_reader :entries, :eras, :org_events, :undated_events, :present_year, :start_year, :end_year, :zone
 
     # False until the timeline migrations have run on this database (e.g. code deployed before
     # db:migrate). Asks the database directly rather than the schema cache, so it turns true as
@@ -21,8 +21,12 @@ module Codex
         connection.column_exists?(:timeline_eras, :icon_path)
     end
 
-    def initialize
-      @present_year = Calendar.current_sc_year
+    # zone: the viewer's time zone. Org event dates, times and SC years are worked out in it, so an
+    # event's label and the year column it sits in always agree for that viewer (a Dec 31, 9 PM
+    # Pacific event is in the old year for a Vancouver viewer and the new year for a London one).
+    def initialize(zone: EventTime.org_zone)
+      @zone = zone
+      @present_year = Calendar.current_sc_year(zone)
       @entries = TimelineEntry.visible.with_attached_icon.includes(:timeline_era, :article).to_a
       @org_events = Event.timeline_dated.includes(*ORG_EVENT_PRELOADS).order(:start_date, :id).to_a
       # Events without a date are still shown, at the present line, so none silently disappear.
@@ -84,21 +88,20 @@ module Codex
     end
 
     def org_event_year(event)
-      event.start_date ? Calendar.sc_year(event.start_date) : present_year
+      event.start_date ? Calendar.sc_year(event.start_date, zone) : present_year
     end
 
     def org_event_offset(event)
       return offset(present_year) unless event.start_date
 
-      local = event.start_date.in_time_zone(Calendar::ZONE)
+      local = event.start_date.in_time_zone(zone)
       offset(org_event_year(event), local.month, local.day)
     end
 
     def org_event_date_label(event)
       return "Undated" unless event.start_date
 
-      local = event.start_date.in_time_zone(Calendar::ZONE)
-      "#{Date::ABBR_MONTHNAMES[local.month]} #{local.day}, #{org_event_year(event)}"
+      EventTime.sc_label(event.start_date, zone)
     end
 
     # Names of everyone on the event: captains who joined, then their crews (preloaded, no queries).

@@ -1,0 +1,27 @@
+<%# Tells the server the viewer's time zone: the browser's IANA zone goes into the `tz` cookie
+    (1 year, SameSite=Lax), read by ViewerTimeZone. If the page was rendered for another zone
+    (first visit, travel, OS change), reload once so server-rendered times and forms match; only
+    for GET pages, and at most once per zone per tab, so it can't loop or resubmit a form. %>
+<meta name="viewer-time-zone" content="<%= viewer_time_zone.tzinfo.name %>" data-get="<%= request.get? %>">
+<script>
+  (function () {
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (!tz) return
+      var match = document.cookie.match(/(?:^|; )tz=([^;]*)/)
+      var current = match ? decodeURIComponent(match[1]) : null
+      if (current !== tz) {
+        document.cookie = "tz=" + encodeURIComponent(tz) + "; path=/; max-age=31536000; SameSite=Lax" +
+          (location.protocol === "https:" ? "; Secure" : "")
+      }
+      var meta = document.querySelector('meta[name="viewer-time-zone"]')
+      var rendered = meta && meta.getAttribute("content")
+      var key = "tzReloaded:" + tz
+      var cookieStored = document.cookie.indexOf("tz=") !== -1
+      if (rendered && rendered !== tz && cookieStored && meta.getAttribute("data-get") === "true" && !sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, "1")
+        location.reload()
+      }
+    } catch (e) { /* no Intl or storage: the org time zone is used */ }
+  })()
+</script>

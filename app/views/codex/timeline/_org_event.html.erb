@@ -13,6 +13,8 @@
      data-title="<%= event.title %>"
      data-date="<%= date_label %>"
      data-real-date="<%= codex_real_datetime(event.start_date) %>"
+     data-start="<%= event.start_date&.utc&.iso8601 %>"
+     data-sc-offset="<%= Codex::Calendar::OFFSET %>"
      data-attendance="<%= attendance %>"
      data-caption="<%= attendees.join(', ') %>"
      data-era="Org event"

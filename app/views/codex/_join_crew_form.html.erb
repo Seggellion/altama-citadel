@@ -10,7 +10,7 @@
       <div class="event-card">
         
         <div class="event-header d-flex justify-content-between align-items-end">
-          <h4>Event title: <%= event.title %> - <%= event.start_date.strftime("%b %d") %></h4>
+          <h4>Event title: <%= event.title %> - <%= codex_time_tag(event.start_date, style: "date") %></h4>
         </div>
         
 <div class="d-flex flex-column"> 

@@ -39,7 +39,8 @@ class CodexEventsPanelTest < GiveawayIntegrationTestCase
     end
     assert_response :success
     event = Event.order(:id).last
-    assert_equal ["Daymar Rally", Time.utc(2026, 3, 14, 20), true, 12, "SF", @admin.id, nil],
+    # No tz cookie: the time is read in the org zone (Toronto, EDT on Mar 14) and stored as UTC.
+    assert_equal ["Daymar Rally", Time.utc(2026, 3, 15, 0), true, 12, "SF", @admin.id, nil],
                  [event.title, event.start_date, event.open, event.maximum_attendees, event.keyword_required, event.owner_id, event.event_type]
     assert_match(/\A[a-z]{5}\z/, event.staff_code)
     assert_equal event.id.to_s, panel.at_css("[data-codex-event-panel-target='saved']")["data-event-id"]
@@ -130,12 +131,12 @@ class CodexEventsPanelTest < GiveawayIntegrationTestCase
     doc = panel
     assert_equal %w[what when who], doc.css("[data-codex-event-panel-target='tab']").map { |t| t["data-tab"] }
     assert_equal "Old title", doc.at_css("#codex_event_title")["value"]
-    assert_equal "2026-05-01T18:00", doc.at_css("#codex_event_start_date")["value"]
+    assert_equal "2026-05-01T14:00", doc.at_css("#codex_event_start_date")["value"], "18:00 UTC shown as 2 PM EDT"
 
     patch codex_event_path(event), params: { codex_event: event_params(title: "New title", start_date: "2026-05-02T19:30", open: "1") }, headers: FRAME
     assert_response :success
     event.reload
-    assert_equal ["New title", Time.utc(2026, 5, 2, 19, 30), true], [event.title, event.start_date, event.open]
+    assert_equal ["New title", Time.utc(2026, 5, 2, 23, 30), true], [event.title, event.start_date, event.open]
 
     patch codex_event_path(event), params: { codex_event: event_params(title: "") }, headers: FRAME
     assert_response :unprocessable_entity

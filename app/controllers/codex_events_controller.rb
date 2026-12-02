@@ -16,11 +16,12 @@ class CodexEventsController < ApplicationController
   end
 
   def new
-    @form = Codex::EventForm.new(kind: params[:kind].presence_in(Codex::EventForm::KINDS) || "event")
+    @form = Codex::EventForm.new(kind: params[:kind].presence_in(Codex::EventForm::KINDS) || "event",
+                                 time_zone: viewer_time_zone)
   end
 
   def create
-    @form = Codex::EventForm.new(form_params)
+    @form = Codex::EventForm.new(form_params.to_h.reverse_merge("time_zone" => viewer_time_zone.tzinfo.name))
     if (event = @form.create(owner: current_user))
       render :saved, locals: { event: event, message: @form.series? ? "Series created." : "Event created." }
     else
@@ -29,11 +30,11 @@ class CodexEventsController < ApplicationController
   end
 
   def edit
-    @form = Codex::EventForm.from_event(@event)
+    @form = Codex::EventForm.from_event(@event, time_zone: viewer_time_zone)
   end
 
   def update
-    @form = Codex::EventForm.from_event(@event)
+    @form = Codex::EventForm.from_event(@event, time_zone: viewer_time_zone)
     @form.assign_attributes(form_params.except(:kind, :series_rows, :must_join_all))
     if @form.update(@event)
       render :saved, locals: { event: @event, message: "Event saved." }
@@ -68,7 +69,7 @@ class CodexEventsController < ApplicationController
 
   def form_params
     params.require(:codex_event).permit(
-      :kind, :title, :event_type, :description, :start_date, :open, :maximum_attendees,
+      :kind, :title, :event_type, :description, :start_date, :time_zone, :open, :maximum_attendees,
       :keyword_required, :capture_limit, :tournament_id, :must_join_all,
       series_rows: %i[start_date title]
     )

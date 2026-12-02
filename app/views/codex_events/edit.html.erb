@@ -11,8 +11,9 @@
   <div class="enc-panel__content" data-panel-mode="edit">
     <%= render "codex_events/titlebar", title: "EDIT EVENT" %>
     <%= form_with url: codex_event_path(@event), method: :patch, scope: :codex_event, html: { class: "enc-tabbed", novalidate: true },
-                  data: { codex_event_panel_target: "form", mode: "tabs", initial_tab: error_tab,
+                  data: { codex_event_panel_target: "form", mode: "tabs", initial_tab: error_tab, time_zone: @form.time_zone.tzinfo.name,
                           action: "submit->codex-event-panel#submitTabs input->codex-event-panel#fieldInput change->codex-event-panel#fieldInput" } do %>
+      <%= hidden_field_tag "codex_event[time_zone]", @form.time_zone.tzinfo.name, id: "codex_event_time_zone" %>
       <div class="enc-tabs" role="tablist" aria-label="Event settings">
         <% %w[what when who].each do |tab| %>
           <button type="button" class="enc-tab" role="tab" id="enc-tab-<%= tab %>" aria-controls="enc-tabpane-<%= tab %>"

@@ -310,17 +310,60 @@ export default class extends Controller {
     input.closest(".enc-field, .enc-row")?.classList.remove("has-error")
   }
 
+  // "= Jan 10, 2956 · 8:00 PM EST" plus a small "(01:00 UTC)".
   updatePreview(preview, input = preview.closest(".enc-field__control, .enc-row")?.querySelector("input[type=datetime-local]")) {
-    preview.textContent = input?.value ? `= ${this.scLabel(input.value)}` : ""
+    preview.replaceChildren()
+    const instant = input?.value ? this.instantFor(input.value) : null
+    if (!instant) return
+    preview.append(`= ${this.scLabel(input.value)} `)
+    const utc = document.createElement("span")
+    utc.className = "enc-sc-preview__utc"
+    utc.textContent = `(${instant.toISOString().slice(11, 16)} UTC)`
+    preview.append(utc)
   }
 
-  // "2026-01-10T20:00" -> "Jan 10, 2956 · 20:00 UTC" (the same wall time, year + offset).
+  // The form's time zone: the zone its datetime-local values are typed in (the viewer's).
+  formZone() {
+    return this.hasFormTarget && this.formTarget.dataset.timeZone ? this.formTarget.dataset.timeZone : undefined
+  }
+
+  // "2026-01-10T20:00" typed in the form's zone -> the Date (UTC instant) it means. Uses the
+  // zone's offset on that date, so daylight saving is respected.
+  instantFor(value) {
+    const m = /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
+    if (!m) return null
+    const guess = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
+    const zone = this.formZone()
+    if (!zone) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
+    const first = this.zoneOffset(guess, zone)
+    let instant = guess - first
+    const second = this.zoneOffset(instant, zone)
+    if (second !== first) instant = guess - second
+    return new Date(instant)
+  }
+
+  // Milliseconds the zone is ahead of UTC at a given instant.
+  zoneOffset(ms, zone) {
+    const p = {}
+    for (const part of new Intl.DateTimeFormat("en-US", {
+      timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).formatToParts(new Date(ms))) p[part.type] = part.value
+    const asUtc = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute), Number(p.second))
+    return asUtc - Math.floor(ms / 1000) * 1000
+  }
+
+  // "2026-01-10T20:00" -> "Jan 10, 2956 · 8:00 PM EST" (in the form's zone, SC year).
   scLabel(value) {
-    const match = /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
-    if (!match) return value
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    const year = Number(match[1]) + (this.offsetValue || 0)
-    return `${months[Number(match[2]) - 1]} ${Number(match[3])}, ${year} · ${match[4]}:${match[5]} UTC`
+    const instant = this.instantFor(value)
+    if (!instant) return value
+    const p = {}
+    for (const part of new Intl.DateTimeFormat("en-US", {
+      timeZone: this.formZone(), year: "numeric", month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit", hour12: true, timeZoneName: "short"
+    }).formatToParts(instant)) p[part.type] = part.value
+    const zone = /^GMT[+-]/.test(p.timeZoneName || "") ? p.timeZoneName.replace("GMT", "UTC") : p.timeZoneName
+    return `${p.month} ${p.day}, ${Number(p.year) + (this.offsetValue || 0)} · ${p.hour}:${p.minute} ${p.dayPeriod} ${zone}`
   }
 
   // ---- edit tabs ----------------------------------------------------------------------------
