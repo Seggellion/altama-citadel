@@ -3,7 +3,8 @@
   attendance = timeline.org_event_attendance_label(event)
   date_label = timeline.org_event_date_label(event)
 %>
-<div class="enc-entry enc-entry--org" role="button" tabindex="0"
+<%# Click: caption card; double-click or "More" in the card: the pull-out panel with full details. %>
+<div class="enc-entry enc-entry--org" role="button" tabindex="0" aria-haspopup="dialog"
      style="--y: <%= timeline.org_event_offset(event) %>;"
      data-codex-timeline-target="orgEvent"
      data-event-id="<%= event.id %>"
@@ -11,10 +12,13 @@
      data-year="<%= timeline.org_event_year(event) %>"
      data-title="<%= event.title %>"
      data-date="<%= date_label %>"
+     data-real-date="<%= codex_real_datetime(event.start_date) %>"
+     data-attendance="<%= attendance %>"
      data-caption="<%= attendees.join(', ') %>"
      data-era="Org event"
+     data-panel-url="<%= codex_event_path(event) %>"
      title="<%= [event.title, date_label, attendance].join(' · ') %>"
-     data-action="click->codex-timeline#openOrgEvent keydown->codex-timeline#orgEventKey">
+     data-action="click->codex-timeline#openPopup dblclick->codex-timeline#openPanelFrom keydown->codex-timeline#itemKey">
   <span class="enc-entry__icon"><%= image_tag("New_DaymarRallyLogo_Standard_Icon_Web.png", alt: "", width: 56, height: 56, draggable: false) %></span>
   <span class="enc-entry__caption"><%= event.title %></span>
   <span class="enc-entry__attendance"><%= attendance %></span>

@@ -1,0 +1,111 @@
+<%# Event details in the pull-out panel: description, attendees, join/leave/invite, and (for an
+    administrator or the owner) edit, open/close and delete with an in-panel confirmation. %>
+<% event = @event %>
+<% manager = codex_event_manager?(event) %>
+<%= turbo_frame_tag "codex_event_panel" do %>
+  <div class="enc-panel__content" data-panel-mode="show" data-event-id="<%= event.id %>">
+    <%= render "codex_events/titlebar", title: "EVENT" %>
+    <div class="enc-panel__body">
+      <h2 class="enc-panel__heading"><%= event.title %></h2>
+      <p class="enc-panel__date">
+        <strong><%= codex_sc_datetime(event.start_date) %></strong>
+        <span class="enc-panel__real"><%= codex_real_datetime(event.start_date) %></span>
+      </p>
+
+      <dl class="enc-facts">
+        <% if event.event_series_id %>
+          <dt>Series</dt>
+          <dd>
+            <%= event.series_title %>
+            <% if manager %><%= link_to "Edit series", codex_edit_event_series_path(event.event_series_id), class: "enc-link" %><% end %>
+          </dd>
+        <% end %>
+        <dt>Sign-ups</dt>
+        <dd><%= event.open ? "Open" : "Closed" %><%= " (event has started)" if event.started? %></dd>
+        <% if event.keyword_required.present? %>
+          <dt>Ships</dt><dd>Fleet ID containing &ldquo;<%= event.keyword_required %>&rdquo;</dd>
+        <% end %>
+      </dl>
+
+      <% if event.description.present? %>
+        <fieldset class="enc-group">
+          <legend>About</legend>
+          <p class="enc-panel__text"><%= simple_format(event.description) %></p>
+        </fieldset>
+      <% end %>
+
+      <fieldset class="enc-group">
+        <legend>Attendees (<%= codex_attendee_count(event) %><%= " / #{event.maximum_attendees}" if event.maximum_attendees %>)</legend>
+        <% if event.event_users.empty? %>
+          <p class="enc-group__hint">Nobody has signed up yet.</p>
+        <% else %>
+          <table class="enc-listbox enc-listbox--attendees">
+            <thead><tr><th scope="col">Ship / role</th><th scope="col">Member</th></tr></thead>
+            <tbody>
+              <% event.event_users.each do |event_user| %>
+                <% captain = event_user.user %>
+                <tr class="enc-listbox__captain">
+                  <td>ALT-<%= event_user.ship_fid %></td>
+                  <td>
+                    <% if captain&.rsi_username.present? %>
+                      <%= link_to captain.rsi_username, join_crew_path(captain.rsi_username),
+                                  title: "Join #{captain.rsi_username}'s crew", data: { turbo_frame: "_top" } %>
+                    <% else %>
+                      <%= captain&.username %>
+                    <% end %>
+                  </td>
+                </tr>
+                <% event.event_ships.select { |ship| ship.usership&.user_id == event_user.user_id }.each do |ship| %>
+                  <% ship.event_ship_crews.each do |crew| %>
+                    <tr class="enc-listbox__crew">
+                      <td>&#8627; <%= crew.role.presence || "Crew" %></td>
+                      <td><%= crew.user&.rsi_username.presence || crew.user&.username %></td>
+                    </tr>
+                  <% end %>
+                <% end %>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </fieldset>
+
+      <div class="enc-panel__actions">
+        <% if event.open && !event.started? %>
+          <% if event.joined?(current_user.id) %>
+            <%= link_to "Leave event", leave_event_path(event_id: event.id), class: "enc-btn", data: { turbo_frame: "_top" } %>
+          <% elsif (ships = event.filteredFleet(current_user)) && ships.any? %>
+            <%= form_with model: EventUser.new, class: "enc-join", data: { turbo_frame: "_top" } do |f| %>
+              <%= f.label :usership_id, "Ship:", class: "enc-field__label" %>
+              <%= f.select :usership_id, options_for_select(ships.collect { |u| [u.fid, u.id] }), { include_blank: "Select ship" },
+                           class: "enc-select", required: true %>
+              <%= f.hidden_field :event_id, value: event.id %>
+              <%= f.submit "Join", class: "enc-btn enc-btn--default" %>
+            <% end %>
+          <% else %>
+            <p class="enc-group__hint">None of your hangar's ships can join this event.</p>
+          <% end %>
+        <% end %>
+        <%= link_to "Invite", invite_path(id: event.id), class: "enc-btn", data: { turbo_frame: "_top" } %>
+      </div>
+
+      <% if manager %>
+        <fieldset class="enc-group">
+          <legend>Manage</legend>
+          <div class="enc-panel__actions">
+            <%= link_to "Edit", edit_codex_event_path(event), class: "enc-btn" %>
+            <%= link_to(event.open ? "Close sign-ups" : "Open sign-ups", open_event_path(event_id: event.id),
+                        class: "enc-btn", data: { turbo_frame: "_top" }) %>
+            <button type="button" class="enc-btn enc-btn--danger" data-action="codex-event-panel#confirmDelete">Delete&hellip;</button>
+          </div>
+          <div class="enc-confirm" data-codex-event-panel-target="confirm" hidden role="alertdialog" aria-label="Delete event">
+            <p><strong>Delete &ldquo;<%= event.title %>&rdquo;?</strong> Its sign-ups are removed too. This can't be undone.</p>
+            <%= form_with url: codex_event_path(event), method: :delete, class: "enc-panel__actions" do %>
+              <button type="submit" class="enc-btn enc-btn--danger">Yes, delete</button>
+              <button type="button" class="enc-btn enc-btn--default" data-action="codex-event-panel#cancelDelete">No</button>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+    </div>
+  </div>
+<% end %>

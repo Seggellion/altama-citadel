@@ -1,0 +1,13 @@
+<%# One date in a new series (wizard step 2). Blank when rendered into the row template. %>
+<% error = local_assigns[:error] %>
+<li class="enc-row<%= ' has-error' if error %>">
+  <input type="datetime-local" class="enc-input enc-row__date" name="codex_event[series_rows][][start_date]"
+         value="<%= row && codex_datetime_value(row['start_date']) || row&.dig('raw_start_date') %>" required
+         aria-label="Date" data-action="input->codex-event-panel#preview">
+  <input type="text" class="enc-input enc-row__title" name="codex_event[series_rows][][title]"
+         value="<%= row&.dig('title') %>" maxlength="120" placeholder="Title (optional)" aria-label="Title for this date">
+  <button type="button" class="enc-btn enc-btn--small" title="Remove this date" aria-label="Remove this date"
+          data-action="codex-event-panel#removeRow">&#10005;</button>
+  <span class="enc-sc-preview" data-sc-preview></span>
+  <% if error %><span class="enc-field__error" role="alert"><%= error %></span><% end %>
+</li>

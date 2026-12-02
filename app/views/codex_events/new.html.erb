@@ -1,0 +1,46 @@
+<%# New event / series: a three-step Encarta-style wizard (What / When / Who). %>
+<%
+  # On a validation error, reopen the wizard at the first step with a problem.
+  initial_step =
+    if @form.errors.attribute_names.any? { |a| %i[title kind event_type description].include?(a) } then 1
+    elsif @form.errors.attribute_names.any? { |a| a == :start_date || a.to_s.start_with?("series_rows") } then 2
+    elsif @form.errors.any? then 3
+    else 1
+    end
+%>
+<%= turbo_frame_tag "codex_event_panel" do %>
+  <div class="enc-panel__content" data-panel-mode="wizard">
+    <%= render "codex_events/titlebar", title: "NEW EVENT", series_title: "NEW SERIES" %>
+    <%= form_with url: codex_events_path, scope: :codex_event, html: { class: "enc-wizard", novalidate: true },
+                  data: { codex_event_panel_target: "form", mode: "wizard", initial_step: initial_step,
+                          action: "submit->codex-event-panel#submitWizard input->codex-event-panel#fieldInput change->codex-event-panel#fieldInput" } do %>
+      <div class="enc-wizard__body">
+        <ol class="enc-wizard__rail" aria-label="Steps">
+          <li data-codex-event-panel-target="railStep" data-step="1"><span class="enc-wizard__badge">1</span> What</li>
+          <li data-codex-event-panel-target="railStep" data-step="2"><span class="enc-wizard__badge">2</span> When</li>
+          <li data-codex-event-panel-target="railStep" data-step="3"><span class="enc-wizard__badge">3</span> Who</li>
+        </ol>
+        <div class="enc-wizard__panes">
+          <% if @form.errors.any? %>
+            <div class="enc-alert" role="alert">Please correct the fields outlined in red.</div>
+          <% end %>
+          <section class="enc-wizard__pane" data-codex-event-panel-target="step" data-step="1" aria-label="Step 1: What">
+            <%= render "codex_events/what", form: @form, mode: :wizard %>
+          </section>
+          <section class="enc-wizard__pane" data-codex-event-panel-target="step" data-step="2" aria-label="Step 2: When" hidden>
+            <%= render "codex_events/when", form: @form, mode: :wizard %>
+          </section>
+          <section class="enc-wizard__pane" data-codex-event-panel-target="step" data-step="3" aria-label="Step 3: Who" hidden>
+            <%= render "codex_events/who", form: @form, mode: :wizard %>
+          </section>
+        </div>
+      </div>
+      <div class="enc-panel__buttons">
+        <button type="button" class="enc-btn" data-codex-event-panel-target="back" data-action="codex-event-panel#back">&lt; <u>B</u>ack</button>
+        <button type="button" class="enc-btn enc-btn--default" data-codex-event-panel-target="next" data-action="codex-event-panel#next"><u>N</u>ext &gt;</button>
+        <button type="submit" class="enc-btn enc-btn--default" data-codex-event-panel-target="finish">Finish</button>
+        <button type="button" class="enc-btn" data-action="codex-event-panel#close">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+<% end %>

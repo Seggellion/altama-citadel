@@ -107,7 +107,11 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_nil doc.at_css("[data-codex-timeline-target='orgToggle']"), "org events are no longer behind a toggle"
     assert_equal ["Old conquest", "Practice Run", "Undated"], doc.css(".enc-entry--org").map { |e| e["data-title"] }
     assert_match "1 undated event", doc.at_css(".enc-org__stripe").text
-    assert_equal 3, doc.css(".enc-org-popups .event-details").size, "join/edit popups stay reachable"
+    org_urls = doc.css(".enc-entry--org").map { |e| e["data-panel-url"] }
+    assert_equal Event.order(:start_date).pluck(:id).map { |id| "/codex/events/#{id}" }.sort, org_urls.sort,
+                 "every org event opens its details panel"
+    assert doc.at_css("aside.enc-panel[data-controller='codex-event-panel'] turbo-frame#codex_event_panel"), "pull-out panel"
+    assert_nil doc.at_css("[data-panel-url='/codex/events/new']"), "New event button is for administrators only"
 
     canvas = doc.at_css(".enc-canvas")
     # Starts at the earliest era (2541) rounded down to 25; ends 10 years after the present / last item.
@@ -117,7 +121,13 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert doc.at_css("button[data-action='codex-timeline#openFind']"), "Find an Event button"
   end
 
-  test "every org event shows by default with its attendee count, and its popup lists the attendees" do
+  test "administrators get the New event button" do
+    @user.update_columns(user_type: 0)
+    doc = render_codex(codex_task("timeline"))
+    assert doc.at_css("button[data-panel-url='/codex/events/new']")
+  end
+
+  test "every org event shows by default with its attendee count, and its panel lists the attendees" do
     past = Event.create!(title: "Daymar Rally", start_date: Time.zone.local(2026, 1, 10, 20), maximum_attendees: 10)
     upcoming = Event.create!(title: "Next Rally", start_date: 2.months.from_now)
     pilot = make_user("pilot", rsi_username: "AcePilot")
@@ -136,9 +146,12 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     assert_equal "Jan 10, 2956", rally["data-date"]
     assert_match "AcePilot", rally["data-caption"], "attendee names are searchable"
 
-    popup = doc.at_css(".enc-org-popups .event-details[data-id='#{past.id}']")
-    assert_match "2 / 10", popup.at_css(".attendee-counter").text
-    names = popup.css(".event-attendees tbody td:last-child").map { |td| td.text.strip }
+    assert_equal "2 attended", rally["data-attendance"], "caption card attendance"
+
+    get codex_event_path(past), headers: { "Turbo-Frame" => "codex_event_panel" }
+    panel = Nokogiri::HTML.fragment(response.body)
+    assert_match "Attendees (2 / 10)", panel.at_css("legend:contains('Attendees')").text
+    names = panel.css(".enc-listbox--attendees tbody td:last-child").map { |td| td.text.strip }
     assert_includes names, "AcePilot"
     assert_includes names, plain.username, "members without an RSI handle are still listed"
   end

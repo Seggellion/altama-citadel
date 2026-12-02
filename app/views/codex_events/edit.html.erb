@@ -1,0 +1,49 @@
+<%# Edit an event: the wizard's fields on three tabs (What / When / Who), pre-filled. %>
+<%
+  error_tab =
+    if @form.errors.attribute_names.any? { |a| %i[title event_type description].include?(a) } then "what"
+    elsif @form.errors.include?(:start_date) then "when"
+    elsif @form.errors.any? then "who"
+    else "what"
+    end
+%>
+<%= turbo_frame_tag "codex_event_panel" do %>
+  <div class="enc-panel__content" data-panel-mode="edit">
+    <%= render "codex_events/titlebar", title: "EDIT EVENT" %>
+    <%= form_with url: codex_event_path(@event), method: :patch, scope: :codex_event, html: { class: "enc-tabbed", novalidate: true },
+                  data: { codex_event_panel_target: "form", mode: "tabs", initial_tab: error_tab,
+                          action: "submit->codex-event-panel#submitTabs input->codex-event-panel#fieldInput change->codex-event-panel#fieldInput" } do %>
+      <div class="enc-tabs" role="tablist" aria-label="Event settings">
+        <% %w[what when who].each do |tab| %>
+          <button type="button" class="enc-tab" role="tab" id="enc-tab-<%= tab %>" aria-controls="enc-tabpane-<%= tab %>"
+                  data-codex-event-panel-target="tab" data-tab="<%= tab %>"
+                  data-action="codex-event-panel#selectTab"><%= tab.capitalize %></button>
+        <% end %>
+      </div>
+      <div class="enc-tabbed__body">
+        <% if @form.errors.any? %>
+          <div class="enc-alert" role="alert">Please correct the fields outlined in red.</div>
+        <% end %>
+        <section class="enc-tabpane" role="tabpanel" id="enc-tabpane-what" aria-labelledby="enc-tab-what" data-codex-event-panel-target="tabPane" data-tab="what">
+          <%= render "codex_events/what", form: @form, mode: :edit %>
+        </section>
+        <section class="enc-tabpane" role="tabpanel" id="enc-tabpane-when" aria-labelledby="enc-tab-when" data-codex-event-panel-target="tabPane" data-tab="when" hidden>
+          <%= render "codex_events/when", form: @form, mode: :edit %>
+          <% if @event.event_series_id %>
+            <p class="enc-group__hint">
+              Part of the series &ldquo;<%= @event.series_title %>&rdquo;.
+              <%= link_to "Edit series", codex_edit_event_series_path(@event.event_series_id) %>
+            </p>
+          <% end %>
+        </section>
+        <section class="enc-tabpane" role="tabpanel" id="enc-tabpane-who" aria-labelledby="enc-tab-who" data-codex-event-panel-target="tabPane" data-tab="who" hidden>
+          <%= render "codex_events/who", form: @form, mode: :edit %>
+        </section>
+      </div>
+      <div class="enc-panel__buttons">
+        <button type="submit" class="enc-btn enc-btn--default"><u>S</u>ave</button>
+        <%= link_to "Cancel", codex_event_path(@event), class: "enc-btn" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

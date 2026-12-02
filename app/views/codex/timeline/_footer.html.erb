@@ -12,7 +12,8 @@
     </span>
 
     <% if @current_user&.isAdmin? %>
-      <button type="button" class="enc-btn" data-action="click->codex#timeline_popup">New org event&hellip;</button>
+      <button type="button" class="enc-btn" data-panel-url="<%= new_codex_event_path %>"
+              data-action="codex-timeline#openPanelFrom">New event&hellip;</button>
     <% end %>
 
     <button type="button" class="enc-btn enc-btn--find" data-action="codex-timeline#openFind">Find an Event&hellip;</button>

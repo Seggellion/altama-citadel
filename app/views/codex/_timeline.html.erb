@@ -25,17 +25,14 @@
   <%= render "codex/timeline/popup" %>
   <%= render "codex/timeline/find_dialog" %>
 
-  <%# Org event details (attendees, join/leave/edit), opened from the org events band. %>
-  <div class="enc-org-popups">
-    <% timeline.all_org_events.each do |event| %>
-      <div class="event" data-controller="timeline">
-        <%= render "codex/timeline_event_popup", event: event %>
-      </div>
+  <%# Pull-out panel (right edge) for event details, the New event wizard and the edit tabs.
+      Its content is loaded into the Turbo Frame from CodexEventsController. %>
+  <aside class="enc-panel" data-controller="codex-event-panel" data-codex-timeline-target="panel"
+         data-codex-event-panel-offset-value="<%= Codex::Calendar::OFFSET %>"
+         role="dialog" aria-modal="false" aria-labelledby="enc-panel-title" aria-hidden="true" inert>
+    <%= turbo_frame_tag "codex_event_panel", data: { codex_event_panel_target: "frame" } do %>
+      <div class="enc-panel__content"><div class="enc-panel__body enc-panel__body--centred">Loading&hellip;</div></div>
     <% end %>
-  </div>
+  </aside>
 </div>
-
-<% if @current_user&.isAdmin? %>
-  <%= render "codex/popup_forms" %>
-<% end %>
 <% end %>

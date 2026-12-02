@@ -1,8 +1,13 @@
+<%# Encarta-style caption card, filled by codex_timeline_controller from the clicked item. %>
 <div class="enc-popup" role="dialog" aria-modal="false" aria-labelledby="enc-popup-title" hidden
      data-codex-timeline-target="popup">
   <div class="enc-popup__date" data-field="date"></div>
+  <div class="enc-popup__real" data-field="real" hidden></div>
   <div class="enc-popup__title" id="enc-popup-title" data-field="title"></div>
   <div class="enc-popup__era" data-field="era"></div>
+  <div class="enc-popup__attendance" data-field="attendance" hidden></div>
   <p class="enc-popup__caption" data-field="caption"></p>
   <a class="enc-popup__link" data-field="article" hidden>Read the Codex article &raquo;</a>
+  <button type="button" class="enc-popup__more" data-field="more" hidden
+          data-action="codex-timeline#moreFromPopup">More &#9656;</button>
 </div>

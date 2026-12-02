@@ -164,6 +164,12 @@ post 'verify_username', to: 'event_ship_crews#verify_username'
   get 'start_bot_manager', to: 'tasks#start_bot_manager'
   get 'start_asl', to: 'tasks#start_asl'
   get 'codex_timeline', to: 'codex#timeline'
+  # Codex timeline event pull-out panel (view / create wizard / edit tabs), rendered in a Turbo Frame.
+  scope 'codex', as: 'codex' do
+    resources :events, controller: 'codex_events', only: %i[new create show edit update destroy]
+    get 'event_series/:id/edit', to: 'codex_events#edit_series', as: :edit_event_series
+    patch 'event_series/:id', to: 'codex_events#update_series', as: :event_series
+  end
   get 'codex_article', to: 'codex#article'
   get 'codex_data_processor', to: 'codex#codex_data_processor'
   get 'codex_create_article', to: 'codex#create_article'

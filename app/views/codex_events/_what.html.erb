@@ -1,0 +1,44 @@
+<%# Step / tab "What": event or series, title, type, description. %>
+<% if mode == :wizard %>
+  <fieldset class="enc-group">
+    <legend>Create</legend>
+    <div class="enc-tiles" role="radiogroup" aria-label="Create an event or a series">
+      <label class="enc-tile">
+        <%= radio_button_tag "codex_event[kind]", "event", form.event?, id: "codex_event_kind_event",
+                             data: { action: "change->codex-event-panel#kindChanged" } %>
+        <span class="enc-tile__icon"><%= image_tag("New_DaymarRallyLogo_Standard_Icon_Web.png", alt: "", width: 40, height: 40, draggable: false) %></span>
+        <span class="enc-tile__text"><span class="enc-tile__name"><u>E</u>vent</span><span class="enc-tile__hint">One date</span></span>
+      </label>
+      <label class="enc-tile">
+        <%= radio_button_tag "codex_event[kind]", "series", form.series?, id: "codex_event_kind_series",
+                             data: { action: "change->codex-event-panel#kindChanged" } %>
+        <span class="enc-tile__icon enc-tile__icon--series" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40">
+            <rect x="12" y="4" width="22" height="22" fill="#d6c08d" stroke="#2b2118" stroke-width="1.5"/>
+            <rect x="8" y="9" width="22" height="22" fill="#e9dcb4" stroke="#2b2118" stroke-width="1.5"/>
+            <rect x="4" y="14" width="22" height="22" fill="#fffbef" stroke="#2b2118" stroke-width="1.5"/>
+            <rect x="4" y="14" width="22" height="6" fill="#8b2f23" stroke="#2b2118" stroke-width="1.5"/>
+            <path d="M9 26h12M9 30h8" stroke="#a48d66" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <span class="enc-tile__text"><span class="enc-tile__name"><u>S</u>eries</span><span class="enc-tile__hint">Several dates</span></span>
+      </label>
+    </div>
+  </fieldset>
+<% end %>
+
+<fieldset class="enc-group">
+  <legend>Details</legend>
+  <%= codex_field(form, :title, label: "Title:", for_id: "codex_event_title") do %>
+    <%= text_field_tag "codex_event[title]", form.title, id: "codex_event_title", class: "enc-input",
+                       required: true, maxlength: 120, autocomplete: "off", accesskey: "t" %>
+  <% end %>
+  <%= codex_field(form, :event_type, label: "Type:", for_id: "codex_event_event_type") do %>
+    <%= select_tag "codex_event[event_type]", options_for_select(Codex::EventForm::EVENT_TYPES.to_a, form.event_type),
+                   id: "codex_event_event_type", class: "enc-select" %>
+  <% end %>
+  <%= codex_field(form, :description, label: "Description:", for_id: "codex_event_description") do %>
+    <%= text_area_tag "codex_event[description]", form.description, id: "codex_event_description",
+                      class: "enc-input enc-input--area", rows: 4 %>
+  <% end %>
+</fieldset>

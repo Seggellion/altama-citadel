@@ -1,0 +1,8 @@
+<%= turbo_frame_tag "codex_event_panel" do %>
+  <div class="enc-panel__content">
+    <%= render "codex_events/titlebar", title: "EVENT" %>
+    <div class="enc-panel__body enc-panel__body--centred">
+      <p class="enc-alert" role="alert"><%= message %></p>
+    </div>
+  </div>
+<% end %>

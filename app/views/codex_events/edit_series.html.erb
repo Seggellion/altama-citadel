@@ -1,0 +1,44 @@
+<%# Edit a series: its title and "join all" rule, plus its events (each opens the event editor). %>
+<%= turbo_frame_tag "codex_event_panel" do %>
+  <div class="enc-panel__content" data-panel-mode="series">
+    <%= render "codex_events/titlebar", title: "EDIT SERIES" %>
+    <%= form_with url: codex_event_series_path(@series), method: :patch, scope: :event_series, html: { class: "enc-tabbed", novalidate: true },
+                  data: { codex_event_panel_target: "form", mode: "series" } do %>
+      <div class="enc-tabbed__body">
+        <% if @series.errors.any? %>
+          <div class="enc-alert" role="alert">Please correct the fields outlined in red.</div>
+        <% end %>
+        <fieldset class="enc-group">
+          <legend>Series</legend>
+          <%= codex_field(@series, :title, label: "Title:", for_id: "event_series_title") do %>
+            <%= text_field_tag "event_series[title]", @series.title, id: "event_series_title", class: "enc-input",
+                               required: true, maxlength: 120 %>
+          <% end %>
+          <div class="enc-field enc-field--check">
+            <%= hidden_field_tag "event_series[must_join_all]", "0", id: nil %>
+            <label class="enc-check-label">
+              <%= check_box_tag "event_series[must_join_all]", "1", @series.must_join_all, id: "event_series_must_join_all" %>
+              <span>Members must join <u>a</u>ll dates</span>
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="enc-group">
+          <legend>Events in this series</legend>
+          <ul class="enc-listbox enc-listbox--events">
+            <% @series_events.each do |event| %>
+              <li>
+                <span class="enc-listbox__date"><%= codex_sc_datetime(event.start_date) %></span>
+                <span class="enc-listbox__name"><%= event.title %></span>
+                <%= link_to "Edit", edit_codex_event_path(event), class: "enc-btn enc-btn--small enc-btn--text" %>
+              </li>
+            <% end %>
+          </ul>
+        </fieldset>
+      </div>
+      <div class="enc-panel__buttons">
+        <button type="submit" class="enc-btn enc-btn--default"><u>S</u>ave</button>
+        <button type="button" class="enc-btn" data-action="codex-event-panel#close">Cancel</button>
+      </div>
+    <% end %>
+  </div>
+<% end %>

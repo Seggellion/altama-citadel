@@ -1,0 +1,7 @@
+<%# Panel title bar: letter-spaced caps and a close button. data-title-* lets the wizard relabel it. %>
+<div class="enc-panel__titlebar">
+  <span class="enc-panel__title" id="enc-panel-title" data-codex-event-panel-target="title"
+        <% if local_assigns[:series_title] %>data-title-event="<%= title %>" data-title-series="<%= series_title %>"<% end %>><%= title %></span>
+  <button type="button" class="enc-panel__close" title="Close (Esc)" aria-label="Close"
+          data-action="codex-event-panel#close">&#10005;</button>
+</div>

@@ -1,0 +1,48 @@
+<%# Step / tab "Who": who can join, plus optional Conquest settings; the wizard adds a summary. %>
+<fieldset class="enc-group">
+  <legend>Attendance</legend>
+  <div class="enc-field enc-field--check">
+    <%= hidden_field_tag "codex_event[open]", "0", id: nil %>
+    <label class="enc-check-label">
+      <%= check_box_tag "codex_event[open]", "1", form.open, id: "codex_event_open" %>
+      <span><u>O</u>pen for sign-ups</span>
+    </label>
+  </div>
+  <% if mode == :wizard %>
+    <div class="enc-field enc-field--check" data-kind-only="series">
+      <%= hidden_field_tag "codex_event[must_join_all]", "0", id: nil %>
+      <label class="enc-check-label">
+        <%= check_box_tag "codex_event[must_join_all]", "1", form.must_join_all, id: "codex_event_must_join_all" %>
+        <span>Members must join <u>a</u>ll dates</span>
+      </label>
+    </div>
+  <% end %>
+  <%= codex_field(form, :maximum_attendees, label: "Max attendees:", for_id: "codex_event_maximum_attendees") do %>
+    <%= number_field_tag "codex_event[maximum_attendees]", form.maximum_attendees, id: "codex_event_maximum_attendees",
+                         class: "enc-input enc-input--short", min: 1, step: 1 %>
+  <% end %>
+  <%= codex_field(form, :keyword_required, label: "Ship keyword:", for_id: "codex_event_keyword_required",
+                  hint: "Only ships whose fleet ID contains this can join, e.g. SF.") do %>
+    <%= text_field_tag "codex_event[keyword_required]", form.keyword_required, id: "codex_event_keyword_required",
+                       class: "enc-input enc-input--short", maxlength: 20 %>
+  <% end %>
+</fieldset>
+
+<fieldset class="enc-group">
+  <legend>Conquest (optional)</legend>
+  <%= codex_field(form, :capture_limit, label: "Capture limit:", for_id: "codex_event_capture_limit", hint: "Minutes.") do %>
+    <%= number_field_tag "codex_event[capture_limit]", form.capture_limit, id: "codex_event_capture_limit",
+                         class: "enc-input enc-input--short", min: 0, step: "any" %>
+  <% end %>
+  <%= codex_field(form, :tournament_id, label: "Tournament ID:", for_id: "codex_event_tournament_id") do %>
+    <%= number_field_tag "codex_event[tournament_id]", form.tournament_id, id: "codex_event_tournament_id",
+                         class: "enc-input enc-input--short", min: 0, step: 1 %>
+  <% end %>
+</fieldset>
+
+<% if mode == :wizard %>
+  <fieldset class="enc-group">
+    <legend>Summary</legend>
+    <dl class="enc-summary" data-codex-event-panel-target="summary"></dl>
+  </fieldset>
+<% end %>

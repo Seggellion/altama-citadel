@@ -13,7 +13,7 @@ const LABEL_SPACING = 520                          // px between repeated era na
 const STORE = "codexTimeline."
 
 export default class extends Controller {
-  static targets = ["scroller", "canvas", "entries", "entry", "era", "org", "orgEvent", "readout",
+  static targets = ["scroller", "canvas", "entries", "entry", "era", "org", "orgEvent", "readout", "panel",
                     "popup", "findDialog", "findInput", "findResults"]
   static values = { start: Number, end: Number, present: Number, prefix: String }
 
@@ -30,6 +30,12 @@ export default class extends Controller {
 
     this.resizeObserver = new ResizeObserver(() => this.layout())
     this.resizeObserver.observe(this.scrollerTarget)
+
+    if (this.hasPanelTarget) {
+      this.onPanelClosed = () => this.panelClosed()
+      this.panelTarget.addEventListener("codex-event-panel:closed", this.onPanelClosed)
+    }
+    this.focusSavedEvent()
   }
 
   disconnect() {
@@ -255,26 +261,45 @@ export default class extends Controller {
     }
   }
 
-  // ---- org events ---------------------------------------------------------------------------
+  // ---- pull-out panel (event details, New event wizard, edit tabs) ------------------------
 
-  openOrgEvent(event) {
+  // From an element carrying data-panel-url: an org event (double-click) or the New event button.
+  openPanelFrom(event) {
+    event.preventDefault()
     event.stopPropagation()
-    this.showOrgEvent(event.currentTarget.dataset.eventId)
+    const el = event.currentTarget
+    this.openPanel(el.dataset.panelUrl, el)
   }
 
-  orgEventKey(event) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault()
-      this.showOrgEvent(event.currentTarget.dataset.eventId)
-    }
+  // "More ▸" in the caption card.
+  moreFromPopup(event) {
+    event.stopPropagation()
+    const el = this.popupFor
+    if (el?.dataset.panelUrl) this.openPanel(el.dataset.panelUrl, el)
   }
 
-  // Opens the event's details popup (attendees, join/leave/edit) and closes any other.
-  showOrgEvent(id) {
+  openPanel(url, sourceEl) {
+    if (!url || !this.hasPanelTarget) return
+    const panel = this.application.getControllerForElementAndIdentifier(this.panelTarget, "codex-event-panel")
+    if (!panel) return
     this.hidePopup()
-    this.element.querySelectorAll(".enc-org-popups .event-details").forEach((popup) => {
-      popup.hidden = popup.dataset.id !== String(id)
-    })
+    this.element.querySelectorAll(".enc-entry.is-selected").forEach((el) => el.classList.remove("is-selected"))
+    if (sourceEl?.classList.contains("enc-entry")) sourceEl.classList.add("is-selected")
+    panel.open(url, sourceEl)
+  }
+
+  // The panel dispatches codex-event-panel:closed; drop the selection outline.
+  panelClosed() {
+    this.element.querySelectorAll(".enc-entry.is-selected").forEach((el) => el.classList.remove("is-selected"))
+  }
+
+  // After a save the panel reloads the page and leaves the event id here: centre on it and flash it.
+  focusSavedEvent() {
+    const id = this.load("focusEvent")
+    if (id === null) return
+    try { sessionStorage.removeItem(STORE + "focusEvent") } catch { /* ignore */ }
+    const el = this.orgEventTargets.find((item) => item.dataset.eventId === id)
+    if (el) this.focusEntry(el)
   }
 
   // ---- popup -------------------------------------------------------------------------------
@@ -306,6 +331,15 @@ export default class extends Controller {
     link.hidden = !data.articleUrl
     if (data.articleUrl) link.href = data.articleUrl
     else link.removeAttribute("href")
+    // Org events: real-world date, attendance and "More ▸" (opens the pull-out panel).
+    const real = popup.querySelector('[data-field="real"]')
+    real.textContent = data.realDate || ""
+    real.hidden = !data.realDate
+    const attendance = popup.querySelector('[data-field="attendance"]')
+    attendance.textContent = data.attendance || ""
+    attendance.hidden = !data.attendance
+    if (data.attendance) caption.hidden = true // the attendee names live in the panel
+    popup.querySelector('[data-field="more"]').hidden = !data.panelUrl
 
     popup.hidden = false
     // Fixed (viewport) coordinates, so the horizontal scroller cannot clip the popup.
@@ -332,10 +366,7 @@ export default class extends Controller {
   documentKey(event) {
     if (event.key !== "Escape") return
     if (this.hasFindDialogTarget && !this.findDialogTarget.hidden) this.closeFind()
-    else {
-      this.hidePopup()
-      this.element.querySelectorAll(".enc-org-popups .event-details").forEach((popup) => { popup.hidden = true })
-    }
+    else this.hidePopup()
   }
 
   // ---- Find an Event -----------------------------------------------------------------------
@@ -433,8 +464,7 @@ export default class extends Controller {
       void el.offsetWidth // restart the flash animation
       el.classList.add("is-flash")
       setTimeout(() => el.classList.remove("is-flash"), 1600)
-      if (el.dataset.eventId) this.showOrgEvent(el.dataset.eventId)
-      else this.showPopupFor(el)
+      this.showPopupFor(el)
       el.focus({ preventScroll: true })
     }
     // Wait for the smooth scroll to settle before placing the popup.
