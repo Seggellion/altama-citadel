@@ -1,0 +1,23 @@
+<%# codex#invite for an event id that doesn't exist (deleted event, mistyped link). %>
+<div id="invite-page">
+  <div class="invite-shell invite-shell--center">
+    <div class="w95 w95-window invite-window invite-window--small" role="main">
+      <div class="w95-titlebar">
+        <span class="invite-titlebar-name">Invitation</span>
+        <%= link_to "×", desktop_path, class: "w95-close", title: "Close", aria: { label: "Close" } %>
+      </div>
+      <div class="w95-body">
+        <div class="invite-state">
+          <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
+          <div>
+            <strong>This invitation can't be found.</strong>
+            <div>The event may have been cancelled or the link is mistyped. Ask the host for a new invite.</div>
+          </div>
+        </div>
+        <div class="w95-actions">
+          <%= link_to "Open the Citadel", desktop_path, class: "w95-btn w95-btn-default" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

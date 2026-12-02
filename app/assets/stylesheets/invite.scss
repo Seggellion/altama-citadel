@@ -1,0 +1,239 @@
+@import 'mixins';
+
+// Event invite page (app/views/codex/invite.html.erb, invite_missing.html.erb).
+// A full-page Windows 95 window over the pixelated convoy wallpaper (invite_convoy.png, 320x180
+// art scaled 6x with nearest-neighbour; keep image-rendering: pixelated so it stays crisp).
+// Generic widgets (.w95-window, .w95-group, .w95-listview, buttons, fields) come from bot_manager.scss.
+
+$inv-face: #c0c0c0;
+$inv-hi: #ffffff;
+$inv-lo: #808080;
+$inv-dark: #000000;
+$inv-navy: #000080;
+
+@mixin inv-raised {
+  background-color: $inv-face;
+  box-shadow: inset -1px -1px 0 $inv-dark, inset 1px 1px 0 $inv-hi, inset -2px -2px 0 $inv-lo, inset 2px 2px 0 #dfdfdf;
+}
+
+@mixin inv-sunken {
+  box-shadow: inset -1px -1px 0 $inv-hi, inset 1px 1px 0 $inv-lo, inset -2px -2px 0 #dfdfdf, inset 2px 2px 0 $inv-dark;
+}
+
+// body#codex is absolutely positioned and white (codex.scss); the invite covers it completely.
+#invite-page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow-y: auto;
+  background: #1a1410 image-url('invite_convoy.png') center 70% / cover no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.invite-shell {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 32px 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  &.invite-shell--center { align-items: center; }
+}
+
+.w95.w95-window.invite-window {
+  max-width: 980px;
+  image-rendering: auto;
+  box-shadow: inset -1px -1px 0 $inv-dark, inset 1px 1px 0 $inv-hi, inset -2px -2px 0 $inv-lo, inset 2px 2px 0 #dfdfdf,
+              6px 6px 0 rgba(0, 0, 0, 0.45);
+
+  &.invite-window--small { max-width: 460px; }
+
+  .w95-titlebar { padding: 3px 3px 3px 5px; }
+  .invite-titlebar-name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .invite-titlebar-icon { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
+
+  .w95-body { padding: 8px 10px 10px; }
+  .w95-status { margin: 0 3px 3px; }
+}
+
+// Banner: the convoy art again, cropped on the lead vehicle, like the picture on a Win95 welcome screen.
+.w95 .invite-hero {
+  @include inv-sunken;
+  position: relative;
+  min-height: 190px;
+  padding: 2px;
+  display: flex;
+  align-items: flex-end;
+  background: #1a1410 image-url('invite_convoy.png') center 58% / cover no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+
+  .invite-hero-text {
+    width: 100%;
+    padding: 28px 16px 12px;
+    // Hard-edged fade (stepped, no smooth gradient) so the text sits on the dark ground.
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.75) 0, rgba(0, 0, 0, 0.75) 60%, rgba(0, 0, 0, 0.45) 60%, rgba(0, 0, 0, 0.45) 80%, transparent 80%);
+    color: #fff;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .invite-kicker {
+    font-family: 'windows', Tahoma, sans-serif;
+    font-size: 15px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #ffd27a;
+  }
+  .invite-title {
+    font-family: 'windows', Tahoma, sans-serif;
+    font-size: 36px;
+    line-height: 1.1;
+    margin: 2px 0 4px;
+    font-weight: normal;
+    overflow-wrap: anywhere;
+  }
+  .invite-hero-meta { font-size: 15px; color: #f0f0f0; }
+}
+
+.w95 .invite-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "details signup"
+    "briefing roster";
+  gap: 0 12px;
+  align-items: start;
+  > fieldset.w95-group { margin: 10px 0 0; }
+  .invite-details { grid-area: details; }
+  .invite-signup { grid-area: signup; }
+  .invite-roster { grid-area: roster; }
+  .invite-briefing { grid-area: briefing; }
+}
+
+.w95 table.invite-facts {
+  width: 100%;
+  border-collapse: collapse;
+  th {
+    width: 84px;
+    text-align: left;
+    vertical-align: top;
+    font-weight: normal;
+    color: #404040;
+    padding: 4px 8px 4px 0;
+    white-space: nowrap;
+  }
+  td { padding: 4px 0; vertical-align: top; }
+  tr + tr th, tr + tr td { border-top: 1px dotted $inv-lo; }
+}
+
+.w95 .invite-sub { font-size: 13px; color: #303030; margin-top: 2px; }
+.w95 .invite-muted { color: #404040; }
+
+.w95 .invite-countdown {
+  font-family: 'dos', Consolas, 'Courier New', monospace;
+  font-size: 17px;
+  background: #000;
+  color: #33ff66;
+  padding: 1px 6px;
+  @include inv-sunken;
+  display: inline-block;
+}
+
+// Win95 progress bar: navy blocks in a sunken well.
+.w95 .invite-progress {
+  @include inv-sunken;
+  background: #fff;
+  height: 20px;
+  padding: 3px;
+  box-sizing: border-box;
+  span {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    background: repeating-linear-gradient(to right, $inv-navy 0, $inv-navy 9px, transparent 9px, transparent 11px);
+  }
+}
+
+.w95 .invite-signup {
+  .w95-field { grid-template-columns: 96px 1fr; }
+  .invite-readonly { background: $inv-face; color: #303030; }
+  .invite-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .invite-reward { font-size: 13px; color: #404040; }
+  input[type=submit].invite-join {
+    font-weight: bold;
+    font-size: 16px;
+    padding: 8px 26px;
+    min-width: 150px;
+  }
+}
+
+.w95 .invite-state {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 4px 2px 8px;
+  .invite-state-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    font-size: 17px;
+    color: #fff;
+    background: #008000;
+    border: 1px solid #000;
+    &.invite-state-icon--warn { background: #c0a000; color: #000; }
+  }
+}
+
+.w95 .invite-listview {
+  max-height: 300px;
+  td { white-space: normal; max-width: none; }
+  code { font-size: 12px; white-space: nowrap; }
+  td:first-child { width: 1%; white-space: nowrap; }
+  tr.invite-me td { background: #000080; color: #fff; code { color: #fff; } }
+  tr.invite-crew-row td { color: #303030; font-size: 14px; padding-top: 2px; padding-bottom: 2px; }
+  .invite-crewlink { font-size: 12px; margin-left: 6px; text-decoration: underline; color: $inv-navy; white-space: nowrap; }
+}
+.w95 .invite-empty { background: #fff; @include inv-sunken; padding: 22px 10px; }
+
+.w95 .invite-briefing {
+  .invite-briefing-text { max-height: 260px; overflow-y: auto; p:first-child { margin-top: 0; } }
+  .invite-series {
+    margin-top: 10px;
+    ul { list-style: none; margin: 4px 0 0; padding: 2px; background: #fff; @include inv-sunken; }
+    li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; font-size: 14px; }
+    li.current { background: $inv-navy; color: #fff; }
+  }
+}
+
+.w95 .invite-status > span { min-width: 120px; }
+
+// Wide screens: dock the window left so the convoy stays visible beside it.
+@media (min-width: 1500px) {
+  .invite-shell:not(.invite-shell--center) {
+    justify-content: flex-start; padding-left: 5vw; padding-top: 6vh;
+    .w95.w95-window.invite-window { margin-left: 0; }
+  }
+}
+
+@media (max-width: 760px) {
+  .invite-shell { padding: 8px 6px 16px; }
+  .w95 .invite-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "details" "signup" "roster" "briefing";
+  }
+  .w95 .invite-hero { min-height: 150px; background-position: 72% 60%; }
+  .w95 .invite-hero .invite-title { font-size: 26px; }
+  .w95 .invite-signup .w95-field { grid-template-columns: 1fr; }
+  .w95 .invite-signup input[type=submit].invite-join { width: 100%; }
+}

@@ -20,17 +20,18 @@ class CodexController < ApplicationController
   ## stuff for link invite
 
   def invite
-    session[:event_id_for_signup] = params[:id]
-    if user_signed_in?
-    @task = invite_task
-    @event_user = EventUser.new
-    @event = Event.find(session[:event_id_for_signup] || params[:id])
+    unless user_signed_in?
+      # Discord sign-in brings them back here (Users::OmniauthCallbacksController#discord).
+      session[:event_id_for_signup] = params[:id]
+      render 'auto_redirect_to_discord' and return
+    end
 
-    @eligible_ships = Ship.all.select { |ship| ship.code == @event.keyword_required }
-    # You can initialize more variables here if needed
-  else
-    render 'auto_redirect_to_discord' and return
-  end
+    session.delete(:event_id_for_signup)
+    @invite = Codex::Invite.load(params[:id], current_user)
+    render 'invite_missing', status: :not_found and return unless @invite
+
+    @event = @invite.event
+    @event_user = EventUser.new
   end
 
 
@@ -72,30 +73,47 @@ def thank_you
   end
 
 def event_join
-  
+  current_event = Event.find_by_id(params.dig(:event_user, :event_id))
+  return redirect_to(root_path, alert: "That event no longer exists.") unless current_event
+  unless user_signed_in?
+    session[:event_id_for_signup] = current_event.id
+    return redirect_to(invite_path(id: current_event.id))
+  end
+
+  # Re-check on the server what the invite page showed: the production error handler turns any
+  # exception here (a duplicate EventUser, a missing ship) into a blank page.
+  invite = Codex::Invite.new(current_event, current_user)
+  back = invite_path(id: current_event.id)
+  return redirect_to(back, notice: "You're already on the roster.") if invite.joined?
+  return redirect_to(back, alert: "This event has already started.") if invite.started?
+  return redirect_to(back, alert: "This event is full.") if invite.full?
+
+  ship_id = params[:ship_id].to_s
+  ship_name = params.dig(:event_user, :ship_name).to_s.strip
+  unless invite.eligible_ships.any? { |ship| ship.id.to_s == ship_id }
+    return redirect_to(back, alert: "Pick a ship model this event accepts.")
+  end
+  return redirect_to(back, alert: "Give your ship a name.") if ship_name.blank?
+  if current_user.rsi_username.blank? && params.dig(:event_user, :rsi_username).to_s.strip.blank?
+    return redirect_to(back, alert: "Enter your RSI handle.")
+  end
+
   params[:event_user][:user_id] = current_user.id
   update_rsi_username_if_blank
-  ship_id = params[:ship_id]
-  ship_name = params[:event_user][:ship_name]
   usership = find_or_create_usership_for_current_user(ship_id, ship_name)
 
+  events = invite.must_join_all? ? invite.series_events : [current_event]
+  ActiveRecord::Base.transaction do
+    events.each do |event|
+      next if EventUser.exists?(user_id: current_user.id, event_id: event.id)
 
-  current_event = Event.find_by_id(event_user_params[:event_id])
-  event_series = EventSeries.find_by_id(current_event.event_series_id)
-  
-  if current_event.event_series_id && event_series&.must_join_all
-    Event.where(event_series_id: current_event.event_series_id).each do |event|
       event_user = create_event_user(usership, event)
       create_event_ship(event_user, usership, event)
       update_user_stats
     end
-  else
-    event_user = create_event_user(usership, current_event)
-    create_event_ship(event_user, usership, current_event)
-    update_user_stats
   end
-  TaskManager.find_or_create_by(user_id: @current_user.id)
-  redirect_to desktop_path, notice: "Event Joined"
+  TaskManager.find_or_create_by(user_id: current_user.id)
+  redirect_to back, notice: "You're in! See you at #{current_event.title}."
 end
 
 
@@ -106,9 +124,10 @@ end
   def verify_username
     rsi_username = params[:rsi_username]
 
-    @username_exists = verify_rsi_username_exists(rsi_username) # Implement this method
-  
+    @username_exists = rsi_username.to_s.match?(/\A[\w-]{1,60}\z/) && verify_rsi_username_exists(rsi_username)
+
     respond_to do |format|
+    format.json { render json: { exists: @username_exists } }
     #  format.turbo_stream {
     #    render turbo_stream: turbo_stream.replace("username_verification_result", partial: "codex/verify_username")
     #  }
@@ -445,7 +464,7 @@ end
       return nil if ship.nil?
     
       Usership.find_or_create_by(user_id: current_user.id,ship_id: ship.id, ship_name: ship_name) do |new_usership|
-        new_usership.ship_name = ship.alt_ship_name || ship.model
+        new_usership.ship_name = ship_name.presence || ship.alt_ship_name || ship.model
         new_usership.model = ship.model
         new_usership.ship_id = ship.id
       end

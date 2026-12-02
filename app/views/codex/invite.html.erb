@@ -1,24 +1,236 @@
+<%# Event invite (/invite/:id). Full-page Windows 95 window over the pixelated convoy wallpaper.
+    Data comes from Codex::Invite (@invite); the sign-up form posts to codex#event_join. %>
+<% event = @invite.event %>
+<% start = event.start_date %>
+<% captain = @invite.viewer_captain %>
 
-<div id="invite-container">
+<div id="invite-page" data-controller="event-invite"
+     data-event-invite-start-value="<%= start&.iso8601 %>">
+  <div class="invite-shell">
+    <div class="w95 w95-window invite-window" role="main">
+      <div class="w95-titlebar">
+        <span class="invite-titlebar-name">
+          <%= image_tag "citadel_logo.png", alt: "", class: "invite-titlebar-icon" %>
+          Invitation - <%= event.title %>
+        </span>
+        <%= link_to "×", desktop_path, class: "w95-close", title: "Close", aria: { label: "Close" } %>
+      </div>
 
-<div class="invite-frame">
+      <div class="w95-body">
+        <% { notice: "notice", alert: "alert" }.each do |key, css| %>
+          <% if flash[key].present? %>
+            <div class="w95-message <%= css %>" role="status">
+              <span class="w95-icon"><%= key == :alert ? "!" : "i" %></span>
+              <span><%= flash[key] %></span>
+            </div>
+          <% end %>
+        <% end %>
 
-<% unless @event.started? %>
-<h1>Join Event: <%= @event.title %></h1>
+        <div class="invite-hero">
+          <div class="invite-hero-text">
+            <div class="invite-kicker">
+              <% if @invite.state == :joined %>You're on the roster<% else %>You're invited<% end %>
+            </div>
+            <h1 class="invite-title"><%= event.title %></h1>
+            <div class="invite-hero-meta">
+              <% if start %>
+                <time datetime="<%= start.iso8601 %>" data-event-invite-target="localDate"><%= start.utc.strftime("%a %b %-d, %Y · %H:%M UTC") %></time>
+              <% else %>
+                Date to be announced
+              <% end %>
+              <% if @invite.host_name %> · Hosted by <%= @invite.host_name %><% end %>
+            </div>
+          </div>
+        </div>
 
+        <div class="invite-grid">
+          <fieldset class="w95-group invite-details">
+            <legend>Event details</legend>
+            <table class="invite-facts">
+              <tr>
+                <th>When</th>
+                <td>
+                  <% if start %>
+                    <strong data-event-invite-target="localDateTime"><%= start.utc.strftime("%A, %B %-d, %Y at %H:%M UTC") %></strong>
+                    <div class="invite-sub" data-event-invite-target="utcNote" hidden><%= start.utc.strftime("%H:%M UTC") %></div>
+                  <% else %>
+                    To be announced
+                  <% end %>
+                </td>
+              </tr>
+              <% if start %>
+                <tr>
+                  <th>Starts in</th>
+                  <td><span class="invite-countdown" data-event-invite-target="countdown"><%= @invite.started? ? "Underway" : distance_of_time_in_words(Time.current, start) %></span></td>
+                </tr>
+              <% end %>
+              <% if @invite.host_name %>
+                <tr><th>Host</th><td><%= @invite.host_name %></td></tr>
+              <% end %>
+              <tr><th>Ship</th><td><%= @invite.ship_requirement %></td></tr>
+              <% if @invite.series %>
+                <tr>
+                  <th>Series</th>
+                  <td>
+                    <%= @invite.series.title %>
+                    <% if @invite.must_join_all? %><div class="invite-sub">Joining signs you up for all <%= @invite.series_events.size %> events.</div><% end %>
+                  </td>
+                </tr>
+              <% end %>
+              <tr>
+                <th>Seats</th>
+                <td>
+                  <% if @invite.capacity %>
+                    <div class="invite-progress" role="progressbar" aria-valuemin="0" aria-valuemax="<%= @invite.capacity %>" aria-valuenow="<%= [@invite.attendee_count, @invite.capacity].min %>">
+                      <span style="width: <%= @invite.fill_percent %>%"></span>
+                    </div>
+                    <div class="invite-sub">
+                      <%= @invite.attendee_count %> of <%= @invite.capacity %> filled ·
+                      <% if @invite.full? %><strong>Full</strong><% else %><%= pluralize(@invite.seats_left, "seat") %> left<% end %>
+                    </div>
+                  <% else %>
+                    <%= pluralize(@invite.attendee_count, "attendee") %>, no limit
+                  <% end %>
+                </td>
+              </tr>
+            </table>
+          </fieldset>
 
-<%= render "/desktop/window3", task: @task %>
-  <% else %>
-  <window style="display:flex; align-items:center; justify-content:center;">
-Event already started!
-</window>
-  <% end %>
+          <fieldset class="w95-group invite-signup" id="signup">
+            <legend><%= @invite.state == :joined ? "You're going" : "Sign up" %></legend>
+            <% case @invite.state %>
+            <% when :joined %>
+              <div class="invite-state invite-state--joined">
+                <span class="invite-state-icon" aria-hidden="true">&#10003;</span>
+                <div>
+                  <strong>You're on the roster.</strong>
+                  <% if captain %>
+                    <div>Flying <%= captain.label %><%= " · #{captain.ship_model}" if captain.ship_model.present? %><%= " \"#{captain.ship_name}\"" if captain.ship_name.present? %>.</div>
+                  <% else %>
+                    <div>You're crewing aboard a captain's ship.</div>
+                  <% end %>
+                </div>
+              </div>
+              <div class="w95-actions">
+                <%= link_to "Open the Citadel", desktop_path, class: "w95-btn w95-btn-default" %>
+              </div>
+            <% when :started %>
+              <div class="invite-state">
+                <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
+                <div><strong>This event has already started.</strong><div>Sign-ups are closed, but you can see who's flying.</div></div>
+              </div>
+            <% when :full %>
+              <div class="invite-state">
+                <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
+                <div><strong>All <%= @invite.capacity %> seats are taken.</strong><div>You can still ask a captain on the roster for a spot on their crew.</div></div>
+              </div>
+            <% else %>
+              <% if @invite.eligible_ships.empty? %>
+                <div class="invite-state">
+                  <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
+                  <div><strong>No ship models match this event yet.</strong><div>Ask the host to check the event's ship requirement.</div></div>
+                </div>
+              <% else %>
+                <%= form_with model: @event_user, url: event_join_path, method: :post, class: "invite-form",
+                      data: { turbo: false, event_invite_target: "form", action: "input->event-invite#validate change->event-invite#validate" } do |form| %>
+                  <%= form.hidden_field :event_id, value: event.id %>
+                  <div class="w95-field">
+                    <label>Discord</label>
+                    <input type="text" value="<%= current_user.username %>" readonly tabindex="-1" class="invite-readonly" aria-label="Discord user">
+                  </div>
+                  <div class="w95-field">
+                    <%= form.label :rsi_username, "RSI handle" %>
+                    <%= form.text_field :rsi_username, value: current_user.rsi_username, required: true, autocomplete: "off",
+                          spellcheck: false, placeholder: "Your Star Citizen handle",
+                          data: { event_invite_target: "rsi", action: "blur->event-invite#verifyHandle" } %>
+                    <span class="w95-hint" data-event-invite-target="rsiStatus" aria-live="polite"></span>
+                  </div>
+                  <div class="w95-field">
+                    <label for="invite_ship_id">Ship model</label>
+                    <select name="ship_id" id="invite_ship_id" required>
+                      <% if @invite.eligible_ships.size > 1 %><option value="">Select a ship…</option><% end %>
+                      <% @invite.eligible_ships.each do |ship| %>
+                        <option value="<%= ship.id %>"><%= ship.model %></option>
+                      <% end %>
+                    </select>
+                  </div>
+                  <div class="w95-field">
+                    <%= form.label :ship_name, "Ship name" %>
+                    <%= form.text_field :ship_name, required: true, maxlength: 60, autocomplete: "off", placeholder: "e.g. Desert Rose" %>
+                  </div>
+                  <div class="invite-cta">
+                    <span class="invite-reward">+200 karma · +200 fame</span>
+                    <%= form.submit "Join Event", class: "w95-btn-default invite-join", data: { event_invite_target: "submit" } %>
+                  </div>
+                <% end %>
+              <% end %>
+            <% end %>
+          </fieldset>
+
+          <fieldset class="w95-group invite-roster">
+            <legend>Who's going (<%= @invite.attendee_count %>)</legend>
+            <% if @invite.roster.empty? %>
+              <div class="w95-empty invite-empty">No one has signed up yet.<br>Be the first captain on the roster.</div>
+            <% else %>
+              <div class="w95-listview invite-listview">
+                <table>
+                  <thead><tr><th>Ship ID</th><th>Captain / crew</th><th>Ship</th></tr></thead>
+                  <tbody>
+                    <% @invite.roster.each do |row| %>
+                      <% mine = captain && row.equal?(captain) %>
+                      <tr class="<%= 'invite-me' if mine %>">
+                        <td><code><%= row.label %></code></td>
+                        <td>
+                          <strong><%= row.name %></strong><%= " (you)" if mine %>
+                          <% if row.rsi_username && !mine %>
+                            <%= link_to "join crew", join_crew_path(row.rsi_username), class: "invite-crewlink", title: "Ask to crew aboard #{row.name}'s ship" %>
+                          <% end %>
+                        </td>
+                        <td><%= [row.ship_model, row.ship_name.presence && "\"#{row.ship_name}\""].compact.join(" ") %></td>
+                      </tr>
+                      <% row.crew.each do |crew| %>
+                        <tr class="invite-crew-row">
+                          <td></td>
+                          <td>&#8627; <%= crew.name %></td>
+                          <td><%= crew.role %></td>
+                        </tr>
+                      <% end %>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% end %>
+          </fieldset>
+
+          <fieldset class="w95-group invite-briefing">
+            <legend>Briefing</legend>
+            <% if event.description.present? %>
+              <div class="invite-briefing-text"><%= simple_format(event.description) %></div>
+            <% else %>
+              <p class="invite-muted">The host hasn't posted a briefing yet. Check back closer to launch.</p>
+            <% end %>
+            <% if @invite.series_events.size > 1 %>
+              <div class="invite-series">
+                <strong><%= @invite.series.title %> schedule</strong>
+                <ul>
+                  <% @invite.series_events.each do |series_event| %>
+                    <li class="<%= 'current' if series_event.id == event.id %>">
+                      <span><%= series_event.title %></span>
+                      <span><%= series_event.start_date ? series_event.start_date.utc.strftime("%b %-d · %H:%M UTC") : "TBA" %></span>
+                    </li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="w95-status invite-status">
+        <span><%= @invite.started? ? "Underway" : (start ? "Upcoming" : "Date TBA") %></span>
+        <span><%= @invite.capacity ? "#{@invite.attendee_count}/#{@invite.capacity} seats" : pluralize(@invite.attendee_count, "attendee") %></span>
+        <span>Signed in as <%= current_user.username %></span>
+      </div>
     </div>
   </div>
-
-  <style>
-  turbo-frame, form{
-    display:flex;
-    flex-direction:column;
-  }
-  </style>
+</div>

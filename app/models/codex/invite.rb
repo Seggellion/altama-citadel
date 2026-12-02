@@ -1,0 +1,144 @@
+module Codex
+  # Everything the event invite page (codex#invite, /invite/:id) shows about one event, seen by one
+  # signed-in viewer: the roster of captains and their crews, seat count, sign-up state, series and
+  # which ship models the event accepts.
+  class Invite
+    Crew = Struct.new(:name, :role, :user_id, keyword_init: true)
+    Captain = Struct.new(:user, :name, :rsi_username, :ship_fid, :ship_model, :ship_name, :crew, keyword_init: true) do
+      def label
+        ship_fid.present? ? "ALT-#{ship_fid}" : "-"
+      end
+    end
+
+    attr_reader :event, :viewer
+
+    def self.load(id, viewer)
+      event = Event.includes(event_users: :user, event_ships: { event_ship_crews: :user }).find_by(id: id)
+      event && new(event, viewer)
+    end
+
+    def initialize(event, viewer)
+      @event = event
+      @viewer = viewer
+    end
+
+    def self.display_name(user)
+      return "Unknown" unless user
+
+      user.rsi_username.presence || user.username.presence || "Citizen ##{user.id}"
+    end
+
+    def host
+      return @host if defined?(@host)
+
+      @host = event.owner_id && User.find_by(id: event.owner_id)
+    end
+
+    def host_name
+      host && self.class.display_name(host)
+    end
+
+    def roster
+      @roster ||= event.event_users.sort_by(&:created_at).map do |event_user|
+        ships = event.event_ships.select { |ship| ship.event_user_id == event_user.id }
+        ship = ships.first
+        Captain.new(
+          user: event_user.user,
+          name: self.class.display_name(event_user.user),
+          rsi_username: event_user.user&.rsi_username.presence,
+          ship_fid: event_user.ship_fid.presence || ship&.ship_fid,
+          ship_model: ship&.ship,
+          ship_name: ship&.ship_name,
+          crew: ships.flat_map(&:event_ship_crews).map do |crew|
+            Crew.new(name: self.class.display_name(crew.user), role: crew.role, user_id: crew.user_id)
+          end
+        )
+      end
+    end
+
+    def crew_count
+      roster.sum { |captain| captain.crew.size }
+    end
+
+    def attendee_count
+      roster.size + crew_count
+    end
+
+    def capacity
+      event.maximum_attendees.to_i.positive? ? event.maximum_attendees : nil
+    end
+
+    def seats_left
+      capacity && [capacity - attendee_count, 0].max
+    end
+
+    def fill_percent
+      return 0 unless capacity
+
+      [(attendee_count * 100.0 / capacity).round, 100].min
+    end
+
+    def full?
+      !capacity.nil? && attendee_count >= capacity
+    end
+
+    def started?
+      event.started?
+    end
+
+    def viewer_captain
+      viewer && roster.find { |captain| captain.user&.id == viewer.id }
+    end
+
+    def viewer_crew?
+      viewer && roster.any? { |captain| captain.crew.any? { |crew| crew.user_id == viewer.id } }
+    end
+
+    def joined?
+      viewer_captain.present? || viewer_crew?
+    end
+
+    # :joined, :started, :full or :open. Decides what the sign-up panel shows.
+    def state
+      return :joined if joined?
+      return :started if started?
+      return :full if full?
+
+      :open
+    end
+
+    def series
+      return @series if defined?(@series)
+
+      @series = event.event_series_id && EventSeries.find_by(id: event.event_series_id)
+    end
+
+    def series_events
+      return [] unless series
+
+      @series_events ||= Event.where(event_series_id: series.id).order(:start_date, :id).to_a
+    end
+
+    def must_join_all?
+      series&.must_join_all == true
+    end
+
+    # Ship models a captain may bring. An event without a ship keyword accepts any ship.
+    def eligible_ships
+      @eligible_ships ||= begin
+        ships = Ship.order(:model).to_a
+        keyword = event.keyword_required.presence
+        keyword ? ships.select { |ship| ship.model.present? && ship.code == keyword } : ships
+      end
+    end
+
+    def ship_requirement
+      return "Any ship" if event.keyword_required.blank?
+
+      models = eligible_ships.map(&:model).uniq
+      return "Ship code #{event.keyword_required}" if models.empty?
+
+      models.size > 3 ? "#{models.first(3).join(', ')} +#{models.size - 3} more" : models.join(", ")
+    end
+  end
+end
