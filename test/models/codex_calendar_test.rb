@@ -12,10 +12,13 @@ class CodexCalendarTest < ActiveSupport::TestCase
     assert_equal 2026, Codex::Calendar.real_year(2956)
   end
 
-  test "year boundary follows Toronto time, not UTC" do
-    # 03:00 UTC on Jan 1 2027 is still 22:00 on Dec 31 2026 in Toronto.
-    assert_equal 2956, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 3, 0))
-    assert_equal 2957, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 6, 0))
+  test "the default year boundary follows Pacific time, not UTC" do
+    # 07:00 UTC on Jan 1 2027 is still Dec 31 in Vancouver (UTC-7); 08:00 UTC is 1 AM Jan 1.
+    assert_equal 2956, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 6, 59))
+    assert_equal 2957, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 8, 0))
+    # An explicit zone still works: 03:00 UTC is Dec 31 in Toronto, 06:00 UTC is Jan 1.
+    assert_equal 2956, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 3, 0), "America/Toronto")
+    assert_equal 2957, Codex::Calendar.sc_year(Time.utc(2027, 1, 1, 6, 0), "America/Toronto")
   end
 
   test "current SC year follows the clock" do

@@ -60,7 +60,7 @@ module Codex
       super(attributes)
     end
 
-    # An IANA zone name ("America/Toronto"); unknown or blank falls back to the org zone.
+    # An IANA zone name ("Europe/London"); unknown or blank falls back to the org zone (Pacific).
     def time_zone=(name)
       @time_zone = Codex::EventTime.zone_for(name) || Codex::EventTime.org_zone
     end

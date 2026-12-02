@@ -1,6 +1,6 @@
 # The viewer's time zone, from the `tz` cookie the layout sets from the browser
-# (Intl.DateTimeFormat().resolvedOptions().timeZone). Falls back to the org zone
-# (Codex::EventTime.org_zone) when the cookie is missing or not a valid IANA zone.
+# (Intl.DateTimeFormat().resolvedOptions().timeZone). Falls back to the org zone, Pacific
+# (Codex::EventTime.org_zone, America/Vancouver), when the cookie is missing or not a valid IANA zone.
 #
 # This deliberately does not change Time.zone for the request: other features (Extra Life,
 # giveaways, trade sessions) compute dates in their own zones. Event code asks for

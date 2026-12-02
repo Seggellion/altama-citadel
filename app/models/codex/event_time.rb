@@ -9,7 +9,8 @@ module Codex
   module EventTime
     module_function
 
-    # The org's zone, used when the viewer's zone is unknown (share previews, first visits).
+    # The org's zone (Pacific, America/Vancouver), used when the viewer's zone is unknown (share
+    # previews, first visits). The browser's zone always wins when it is known.
     def org_zone
       ActiveSupport::TimeZone[Calendar::ZONE]
     end

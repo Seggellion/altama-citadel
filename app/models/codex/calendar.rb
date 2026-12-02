@@ -3,7 +3,9 @@ module Codex
   # SC year = real year + OFFSET (real 2026 = SC 2956). Year boundaries follow ZONE.
   module Calendar
     OFFSET = 930
-    ZONE = "America/Toronto".freeze
+    # The org's zone (Pacific, as in the Extra Life code). Used when the viewer's browser zone is
+    # unknown: link previews, first visits, and the default SC year boundary.
+    ZONE = "America/Vancouver".freeze
 
     module_function
 

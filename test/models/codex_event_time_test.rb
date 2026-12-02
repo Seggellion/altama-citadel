@@ -49,7 +49,8 @@ class CodexEventTimeTest < ActiveSupport::TestCase
   end
 
   test "public label (unknown audience) uses the org zone plus UTC" do
-    assert_equal "Sun, Jan 10, 2027 · 8:00 PM EST (01:00 UTC)", Codex::EventTime.public_label(Time.utc(2027, 1, 11, 1))
+    assert_equal "America/Vancouver", Codex::EventTime.org_zone.tzinfo.name
+    assert_equal "Sun, Jan 10, 2027 · 6:00 PM MST (01:00 UTC)", Codex::EventTime.public_label(Time.utc(2027, 1, 11, 1))
   end
 
   test "zone label" do

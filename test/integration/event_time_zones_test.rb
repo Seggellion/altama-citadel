@@ -44,11 +44,11 @@ class EventTimeZonesTest < GiveawayIntegrationTestCase
     assert_match "Sun, Jan 10, 2027 · 11:00 PM EST", response.body
   end
 
-  test "an invalid tz cookie falls back to the org zone" do
+  test "an invalid tz cookie falls back to Pacific (the org zone)" do
     event = Event.create!(title: "Rally", start_date: Time.utc(2027, 1, 11, 4), owner_id: @admin.id)
     cookies["tz"] = "Mars/Olympus_Mons"
     get codex_event_path(event), headers: FRAME
-    assert_match "11:00 PM EST", response.body
+    assert_match "Sun, Jan 10, 2027 · 9:00 PM MST", response.body # America/Vancouver, UTC-7
   end
 
   test "editing pre-fills the viewer's wall-clock time and saving it unchanged keeps the instant" do
@@ -81,7 +81,7 @@ class EventTimeZonesTest < GiveawayIntegrationTestCase
     assert_response :success
     assert_match "Mon, Jan 11, 2027 · 4:00 AM GMT", response.body
     assert_match "04:00 UTC", response.body
-    assert_select "meta[name='twitter:data1'][content=?]", "Sun, Jan 10, 2027 · 11:00 PM EST (04:00 UTC)"
+    assert_select "meta[name='twitter:data1'][content=?]", "Sun, Jan 10, 2027 · 9:00 PM MST (04:00 UTC)"
     assert_no_match(/\d{2}:\d{2} UTC\)?"? data-event-invite-target="localDate"/, response.body)
   end
 
