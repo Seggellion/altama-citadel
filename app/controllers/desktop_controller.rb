@@ -136,8 +136,8 @@ end
 
 def bootup
 
-        if @current_user
-  TaskManager.find_or_create_by(user_id: @current_user.id)
+        if current_user
+  TaskManager.find_or_create_by(user_id: current_user.id)
         else
 redirect_to bsod_path
         end

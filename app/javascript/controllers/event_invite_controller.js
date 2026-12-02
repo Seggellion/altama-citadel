@@ -4,7 +4,8 @@ import { Controller } from "@hotwired/stimulus"
 // ticks the countdown, enables "Join Event" once the form is complete and checks the RSI handle.
 // Without JavaScript the page still works: times stay in UTC and the form uses browser validation.
 export default class extends Controller {
-  static targets = ["localDate", "localDateTime", "utcNote", "countdown", "form", "submit", "rsi", "rsiStatus"]
+  static targets = ["localDate", "localDateTime", "utcNote", "countdown", "form", "submit", "rsi", "rsiStatus",
+                    "window", "titlebar"]
   static values = { start: String }
 
   connect() {
@@ -15,10 +16,79 @@ export default class extends Controller {
       this.timer = setInterval(() => this.tick(), 1000)
     }
     this.validate()
+    this.onDragMove = this.dragMove.bind(this)
+    this.onDragEnd = this.endDrag.bind(this)
+    this.onResize = () => this.applyOffset(this.offset)
+    window.addEventListener("resize", this.onResize)
+    this.restorePosition()
   }
 
   disconnect() {
     clearInterval(this.timer)
+    window.removeEventListener("resize", this.onResize)
+    this.endDrag()
+  }
+
+  // ---- Dragging the window by its title bar (like the desktop's windows) ----
+  // The window keeps its place in the page flow and is shifted with a transform, so the page
+  // still scrolls normally when the window is taller than the screen. Off on phone widths.
+  static DRAG_KEY = "invite_window_offset"
+
+  get draggable() {
+    return this.hasWindowTarget && window.matchMedia("(min-width: 761px)").matches
+  }
+
+  startDrag(event) {
+    if (!this.draggable || event.button !== 0 || event.target.closest("a, button")) return
+    event.preventDefault()
+    const offset = this.offset || { x: 0, y: 0 }
+    this.drag = { x: event.clientX - offset.x, y: event.clientY - offset.y }
+    document.body.classList.add("dragging")
+    document.addEventListener("pointermove", this.onDragMove)
+    document.addEventListener("pointerup", this.onDragEnd)
+    document.addEventListener("pointercancel", this.onDragEnd)
+  }
+
+  dragMove(event) {
+    if (!this.drag) return
+    this.applyOffset({ x: event.clientX - this.drag.x, y: event.clientY - this.drag.y })
+  }
+
+  endDrag() {
+    if (!this.drag) return
+    this.drag = null
+    document.body.classList.remove("dragging")
+    document.removeEventListener("pointermove", this.onDragMove)
+    document.removeEventListener("pointerup", this.onDragEnd)
+    document.removeEventListener("pointercancel", this.onDragEnd)
+    try { localStorage.setItem(this.constructor.DRAG_KEY, JSON.stringify(this.offset || { x: 0, y: 0 })) } catch (_e) {}
+  }
+
+  restorePosition() {
+    if (!this.draggable) return
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.constructor.DRAG_KEY) || "null")
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) this.applyOffset(saved)
+    } catch (_e) {}
+  }
+
+  // Keep at least part of the title bar on screen so the window can always be grabbed again.
+  applyOffset(offset) {
+    if (!this.hasWindowTarget) return
+    if (!offset || !this.draggable) {
+      this.offset = null
+      this.windowTarget.style.transform = ""
+      return
+    }
+    const current = this.offset || { x: 0, y: 0 }
+    const rect = this.windowTarget.getBoundingClientRect()
+    const baseLeft = rect.left - current.x
+    const baseTop = rect.top - current.y
+    const grip = 120
+    const x = Math.min(Math.max(offset.x, grip - rect.width - baseLeft), window.innerWidth - grip - baseLeft)
+    const y = Math.min(Math.max(offset.y, -baseTop), window.innerHeight - 40 - baseTop)
+    this.offset = { x, y }
+    this.windowTarget.style.transform = x || y ? `translate(${x}px, ${y}px)` : ""
   }
 
   showLocalTimes() {

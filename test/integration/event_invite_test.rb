@@ -49,6 +49,29 @@ class EventInviteTest < GiveawayIntegrationTestCase
     assert doc.at_css("#discord_oauth"), "still redirects people to Discord sign-in"
   end
 
+  # Signing in from an invite link skips the boot screen, so there is no TaskManager yet.
+  # Closing the invite (to the desktop) must boot the user up, not show the BSOD.
+  test "closing the invite without a TaskManager boots the user up instead of the BSOD" do
+    host! "ctd.example.com"
+    login_as(@guest)
+    assert_nil TaskManager.find_by(user_id: @guest.id)
+    get invite_path(id: @event.id)
+    close_href = Nokogiri::HTML(response.body).at_css(".w95-titlebar a.w95-close")["href"]
+    get close_href
+    assert_redirected_to bootup_path
+    get bootup_path
+    assert_response :success
+    assert TaskManager.find_by(user_id: @guest.id)
+    get close_href
+    assert_response :success
+  end
+
+  test "signed-out requests that need a TaskManager still get the BSOD" do
+    host! "ctd.example.com"
+    get codex_timeline_path
+    assert_redirected_to bsod_path
+  end
+
   test "join-crew sign-in redirects render without invite tags" do
     get join_crew_path("HostPilot")
     assert_response :success

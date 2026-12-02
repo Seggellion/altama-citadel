@@ -89,7 +89,9 @@ $w95_select: #000080;
     box-shadow: inset -1px -1px 0 $w95_hi, inset 1px 1px 0 $w95_lo, inset -2px -2px 0 $w95_lo, inset 2px 2px 0 $w95_hi;
     padding: 14px 12px 10px;
     margin: 10px 0;
-    > legend { padding: 0 4px; font-weight: bold; }
+    // The group border is drawn with inset shadows, which run through the middle of the legend;
+    // the face colour behind the legend breaks the line around its text like a real group box.
+    > legend { padding: 0 4px; font-weight: bold; background: $w95_face; position: relative; }
   }
 
   // Tabs (property sheet style).

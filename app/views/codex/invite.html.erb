@@ -8,8 +8,8 @@
 <div id="invite-page" data-controller="event-invite"
      data-event-invite-start-value="<%= start&.utc&.iso8601 %>">
   <div class="invite-shell">
-    <div class="w95 w95-window invite-window" role="main">
-      <div class="w95-titlebar">
+    <div class="w95 w95-window invite-window" role="main" data-event-invite-target="window">
+      <div class="w95-titlebar" data-event-invite-target="titlebar" data-action="pointerdown->event-invite#startDrag">
         <span class="invite-titlebar-name">
           <%= image_tag "citadel_logo.png", alt: "", class: "invite-titlebar-icon" %>
           Invitation - <%= event.title %>

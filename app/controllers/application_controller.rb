@@ -69,7 +69,10 @@ class ApplicationController < ActionController::Base
         @task_manager = TaskManager.find_by(user_id: current_user)
         
         if @task_manager.nil?
-          redirect_to bsod_path 
+          # Signing in from an event invite or a join-crew link skips the boot screen, which is
+          # what creates the TaskManager. That user is fine: boot them up instead of the BSOD.
+          # The BSOD stays for requests with no signed-in user.
+          redirect_to(current_user ? bootup_path : bsod_path)
           return
         end
         

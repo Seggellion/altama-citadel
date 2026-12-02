@@ -49,7 +49,8 @@ $inv-navy: #000080;
 
   &.invite-window--small { max-width: 460px; }
 
-  .w95-titlebar { padding: 3px 3px 3px 5px; }
+  .w95-titlebar { padding: 3px 3px 3px 5px; user-select: none; touch-action: none; }
+  @media (max-width: 760px) { .w95-titlebar { touch-action: auto; } }
   .invite-titlebar-name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .invite-titlebar-icon { width: 16px; height: 16px; image-rendering: pixelated; flex: none; }
 
