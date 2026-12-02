@@ -23,6 +23,8 @@ class CodexController < ApplicationController
     unless user_signed_in?
       # Discord sign-in brings them back here (Users::OmniauthCallbacksController#discord).
       session[:event_id_for_signup] = params[:id]
+      # Link unfurlers (Discord, Slack, X, Facebook) are never signed in: give them the share tags.
+      @invite = Codex::Invite.load(params[:id], nil)
       render 'auto_redirect_to_discord' and return
     end
 

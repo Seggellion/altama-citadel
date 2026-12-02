@@ -1,0 +1,35 @@
+<%# Share-link tags for an event invite (Open Graph, Twitter/X card, Discord embed colour).
+    Rendered for signed-out visitors too, because link unfurlers never sign in. %>
+<% event = invite.event %>
+<% start = event.start_date %>
+<% when_text = start ? start.utc.strftime("%a %b %-d, %Y · %H:%M UTC") : "Date TBA" %>
+<% seats = invite.capacity ? (invite.full? ? "Full (#{invite.capacity} seats)" : "#{invite.seats_left} of #{invite.capacity} seats open") : "#{invite.attendee_count} going" %>
+<% facts = [when_text, ("Hosted by #{invite.host_name}" if invite.host_name), seats, invite.ship_requirement].compact.join(" · ") %>
+<% summary = event.description.present? ? "#{facts}\n#{truncate(event.description.squish, length: 220)}" : "#{facts}\nYou're invited. Sign up with Discord." %>
+<% title = "Invitation: #{event.title}" %>
+<% image = image_url("invite_convoy.png") %>
+<% url = invite_url(id: event.id) %>
+<% content_for :title, "#{title} | Altama Citadel" %>
+<% content_for :head do %>
+  <meta name="description" content="<%= summary %>">
+  <meta name="theme-color" content="#000080">
+  <link rel="canonical" href="<%= url %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Altama Citadel">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= summary %>">
+  <meta property="og:url" content="<%= url %>">
+  <meta property="og:image" content="<%= image %>">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="Pixel-art convoy of haulers under a starry desert sky">
+  <% if start %><meta property="event:start_time" content="<%= start.iso8601 %>"><% end %>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= summary %>">
+  <meta name="twitter:image" content="<%= image %>">
+  <meta name="twitter:label1" content="When">
+  <meta name="twitter:data1" content="<%= when_text %>">
+  <meta name="twitter:label2" content="Seats">
+  <meta name="twitter:data2" content="<%= seats %>">
+<% end %>

@@ -31,6 +31,30 @@ class EventInviteTest < GiveawayIntegrationTestCase
     assert_equal @event.id.to_s, session[:event_id_for_signup].to_s
   end
 
+  test "signed-out link unfurlers get share tags with the event details" do
+    join(@host)
+    get invite_path(id: @event.id), headers: { "User-Agent" => "Mozilla/5.0 (compatible; Discordbot/2.0)" }
+    doc = Nokogiri::HTML(response.body)
+    meta = ->(attr, key) { doc.at_css("meta[#{attr}='#{key}']")&.[]("content") }
+    assert_equal "Invitation: Desert Convoy Run", meta.("property", "og:title")
+    desc = meta.("property", "og:description")
+    assert_includes desc, "Hosted by HostPilot"
+    assert_includes desc, @event.start_date.utc.strftime("%H:%M UTC")
+    assert_includes desc, "3 of 4 seats open"
+    assert_includes desc, "Haul across Daymar."
+    assert_match %r{\Ahttp://[^/]+/assets/invite_convoy-\h+\.png\z}, meta.("property", "og:image")
+    assert_equal "summary_large_image", meta.("name", "twitter:card")
+    assert_equal "#000080", meta.("name", "theme-color")
+    assert_includes doc.at_css("title").text, "Desert Convoy Run"
+    assert doc.at_css("#discord_oauth"), "still redirects people to Discord sign-in"
+  end
+
+  test "join-crew sign-in redirects render without invite tags" do
+    get join_crew_path("HostPilot")
+    assert_response :success
+    assert_nil Nokogiri::HTML(response.body).at_css("meta[property='og:title']")
+  end
+
   test "shows the event, host, seats, roster and the sign-up form" do
     host_ship = join(@host)
     EventShipCrew.create!(user: make_user("crew", rsi_username: "CrewPilot"), event_ship: host_ship, role: "Engineer")

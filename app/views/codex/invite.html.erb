@@ -3,6 +3,7 @@
 <% event = @invite.event %>
 <% start = event.start_date %>
 <% captain = @invite.viewer_captain %>
+<%= render "codex/invite_meta", invite: @invite %>
 
 <div id="invite-page" data-controller="event-invite"
      data-event-invite-start-value="<%= start&.iso8601 %>">
