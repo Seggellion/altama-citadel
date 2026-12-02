@@ -141,16 +141,17 @@ class CodexTimelineTest < GiveawayIntegrationTestCase
     org = doc.css(".enc-entry--org")
     assert_equal Event.timeline_dated.count, org.size
     rally = org.find { |e| e["data-title"] == "Daymar Rally" }
-    assert_equal "2 attended", rally.at_css(".enc-entry__attendance").text.strip
-    assert_equal "1 signed up", org.find { |e| e["data-title"] == "Next Rally" }.at_css(".enc-entry__attendance").text.strip
+    assert_equal "2 attended · 2/10 ships", rally.at_css(".enc-entry__attendance").text.strip
+    assert_equal "1 signed up · 1 ship", org.find { |e| e["data-title"] == "Next Rally" }.at_css(".enc-entry__attendance").text.strip
     assert_match(/\AJan 10, 2956 · 3:00 PM EST\z/, rally["data-date"])
     assert_match "AcePilot", rally["data-caption"], "attendee names are searchable"
 
-    assert_equal "2 attended", rally["data-attendance"], "caption card attendance"
+    assert_equal "2 attended · 2/10 ships", rally["data-attendance"], "caption card attendance"
 
     get codex_event_path(past), headers: { "Turbo-Frame" => "codex_event_panel" }
     panel = Nokogiri::HTML.fragment(response.body)
-    assert_match "Attendees (2 / 10)", panel.at_css("legend:contains('Attendees')").text
+    assert_match "Attendees (2)", panel.at_css("legend:contains('Attendees')").text
+    assert_match "2 / 10 ships", panel.at_css(".enc-facts").text
     names = panel.css(".enc-listbox--attendees tbody td:last-child").map { |td| td.text.strip }
     assert_includes names, "AcePilot"
     assert_includes names, plain.username, "members without an RSI handle are still listed"

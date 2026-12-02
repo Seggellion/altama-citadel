@@ -4,7 +4,9 @@
 <% start = event.start_date %>
 <%# Link previews don't know the reader's zone: show the org zone and UTC. %>
 <% when_text = start ? Codex::EventTime.public_label(start) : "Date TBA" %>
-<% seats = invite.capacity ? (invite.full? ? "Full (#{invite.capacity} seats)" : "#{invite.seats_left} of #{invite.capacity} seats open") : "#{invite.attendee_count} going" %>
+<%# The limit is on captains (ships); crew are unlimited. %>
+<% captains = invite.capacity ? (invite.full? ? "All #{invite.capacity} captain spots taken" : "#{invite.seats_left} of #{invite.capacity} captain spots open") : "#{invite.captain_count} ships" %>
+<% seats = "#{captains} · #{invite.attendee_count} going" %>
 <% facts = [when_text, ("Hosted by #{invite.host_name}" if invite.host_name), seats, invite.ship_requirement].compact.join(" · ") %>
 <% summary = event.description.present? ? "#{facts}\n#{truncate(event.description.squish, length: 220)}" : "#{facts}\nYou're invited. Sign up with Discord." %>
 <% title = "Invitation: #{event.title}" %>
@@ -31,6 +33,6 @@
   <meta name="twitter:image" content="<%= image %>">
   <meta name="twitter:label1" content="When">
   <meta name="twitter:data1" content="<%= when_text %>">
-  <meta name="twitter:label2" content="Seats">
+  <meta name="twitter:label2" content="Captains">
   <meta name="twitter:data2" content="<%= seats %>">
 <% end %>

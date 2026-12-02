@@ -1,12 +1,17 @@
 module Codex
   # Everything the event invite page (codex#invite, /invite/:id) shows about one event, seen by one
-  # signed-in viewer: the roster of captains and their crews, seat count, sign-up state, series and
-  # which ship models the event accepts.
+  # signed-in viewer: the roster of captains and their crews, captain spots (the event's limit is on
+  # ships; crew are unlimited), sign-up state, series and which ship models the event accepts.
   class Invite
     Crew = Struct.new(:name, :role, :user_id, keyword_init: true)
-    Captain = Struct.new(:user, :name, :rsi_username, :ship_fid, :ship_model, :ship_name, :crew, keyword_init: true) do
+    Captain = Struct.new(:user, :name, :rsi_username, :ship_fid, :ship_model, :ship_name, :event_ship_id, :crew,
+                         keyword_init: true) do
       def label
         ship_fid.present? ? "ALT-#{ship_fid}" : "-"
+      end
+
+      def ship_label
+        [ship_model, ship_name.presence && "\"#{ship_name}\""].compact.join(" ").presence || label
       end
     end
 
@@ -49,6 +54,7 @@ module Codex
           ship_fid: event_user.ship_fid.presence || ship&.ship_fid,
           ship_model: ship&.ship,
           ship_name: ship&.ship_name,
+          event_ship_id: ship&.id,
           crew: ships.flat_map(&:event_ship_crews).map do |crew|
             Crew.new(name: self.class.display_name(crew.user), role: crew.role, user_id: crew.user_id)
           end
@@ -56,30 +62,47 @@ module Codex
       end
     end
 
+    def captain_count
+      roster.size
+    end
+
     def crew_count
       roster.sum { |captain| captain.crew.size }
     end
 
+    # Everyone going: captains plus their crews.
     def attendee_count
-      roster.size + crew_count
+      captain_count + crew_count
     end
 
+    # The event's limit is on captains (ships). Crew are unlimited. The limit is stored in the
+    # events.maximum_attendees column, which predates this meaning.
     def capacity
       event.maximum_attendees.to_i.positive? ? event.maximum_attendees : nil
     end
 
     def seats_left
-      capacity && [capacity - attendee_count, 0].max
+      capacity && [capacity - captain_count, 0].max
     end
 
     def fill_percent
       return 0 unless capacity
 
-      [(attendee_count * 100.0 / capacity).round, 100].min
+      [(captain_count * 100.0 / capacity).round, 100].min
     end
 
+    # Every captain spot is taken. People can still join a ship as crew.
     def full?
-      !capacity.nil? && attendee_count >= capacity
+      !capacity.nil? && captain_count >= capacity
+    end
+
+    # Ships on the roster that a viewer could board as crew.
+    def boardable_captains
+      roster.select { |captain| captain.event_ship_id && captain.user&.id != viewer&.id }
+    end
+
+    def crew_open?
+      !started? && !joined? && boardable_captains.any?
     end
 
     def started?
@@ -98,7 +121,8 @@ module Codex
       viewer_captain.present? || viewer_crew?
     end
 
-    # :joined, :started, :full or :open. Decides what the sign-up panel shows.
+    # :joined, :started, :full (no captain spots; crew still possible) or :open.
+    # Decides what the sign-up panel shows.
     def state
       return :joined if joined?
       return :started if started?

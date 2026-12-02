@@ -26,6 +26,7 @@ $inv-navy: #000080;
   inset: 0;
   z-index: 1;
   overflow-y: auto;
+  overflow-x: hidden; // a window dragged partly off-screen shouldn't add a sideways scrollbar
   background: #1a1410 image-url('invite_convoy.png') center 70% / cover no-repeat;
   image-rendering: pixelated;
   image-rendering: crisp-edges;

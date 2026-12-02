@@ -17,7 +17,8 @@
       </label>
     </div>
   <% end %>
-  <%= codex_field(form, :maximum_attendees, label: "Max attendees:", for_id: "codex_event_maximum_attendees") do %>
+  <%= codex_field(form, :maximum_attendees, label: "Max captains:", for_id: "codex_event_maximum_attendees",
+                  hint: "Ships that can sign up. Crew aboard them are unlimited.") do %>
     <%= number_field_tag "codex_event[maximum_attendees]", form.maximum_attendees, id: "codex_event_maximum_attendees",
                          class: "enc-input enc-input--short", min: 1, step: 1 %>
   <% end %>

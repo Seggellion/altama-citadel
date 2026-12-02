@@ -63,6 +63,13 @@ class EventUsersController < ApplicationController
       params[:event_user][:user_id] = current_user.id
       usership = Usership.find_by_id(event_user_params[:usership_id])
       current_event = Event.find_by_id(event_user_params[:event_id])
+      return redirect_to(root_path, alert: "That event no longer exists.") unless current_event && usership
+
+      # The event's limit (maximum_attendees) is on captains; crew don't count against it.
+      invite = Codex::Invite.new(current_event, current_user)
+      return redirect_to(root_path, notice: "You're already on that event.") if invite.joined?
+      return redirect_to(root_path, alert: "All captain spots are taken. You can still join a ship's crew.") if invite.full?
+
       event_series = EventSeries.find_by_id(current_event.event_series_id)
       
       if current_event.event_series_id && event_series&.must_join_all

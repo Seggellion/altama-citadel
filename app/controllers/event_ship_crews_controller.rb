@@ -2,11 +2,15 @@ class EventShipCrewsController < ApplicationController
   # Include the verification logic (or move it to a Concern if used in multiple controllers)
   
   def create
-  @event_ship = EventShip.find(event_ship_crew_params[:event_ship_id])
-  rsi_username = event_ship_crew_params[:rsi_username]
-  
-  # 1. Backend Verification of RSI Handle
-  unless verify_rsi_username_exists(rsi_username)
+  back = request.referer || root_path
+  return redirect_to(back, alert: "Sign in with Discord first.") unless current_user
+  @event_ship = EventShip.find_by(id: event_ship_crew_params[:event_ship_id])
+  return redirect_to(back, alert: "Pick a ship to join.") unless @event_ship
+  return redirect_to(back, alert: "This event has already started.") if @event_ship.event&.started?
+  rsi_username = event_ship_crew_params[:rsi_username].to_s.strip
+
+  # 1. Backend Verification of RSI Handle (a handle already on the account was checked before)
+  unless rsi_username.present? && (rsi_username == current_user.rsi_username || verify_rsi_username_exists(rsi_username))
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: turbo_stream.update(
@@ -14,14 +18,18 @@ class EventShipCrewsController < ApplicationController
           html: "<div class='alert alert-danger small p-1 mb-2'>RSI Handle '#{rsi_username}' not found.</div>".html_safe
         )
       end
-      format.html { redirect_to request.referer, alert: "RSI Handle invalid." }
+      format.html { redirect_to back, alert: "RSI handle '#{rsi_username}' wasn't found on the RSI site." }
     end
     return
   end
 
   # 2. Update User logic
   if current_user.rsi_username != rsi_username
-    current_user.update!(rsi_username: rsi_username)
+    begin
+      current_user.update!(rsi_username: rsi_username)
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+      return redirect_to(back, alert: "The RSI handle '#{rsi_username}' is already linked to another account.")
+    end
   end
 
   # 3. Create the Crew Record
@@ -35,7 +43,7 @@ class EventShipCrewsController < ApplicationController
     # CHANGED: Redirect back to the page they came from (Referer)
     # This acts as a page refresh, showing the "Aboard" state.
     # -------------------------------------------------------------
-    redirect_to request.referer || root_path, notice: "Welcome aboard!"
+    redirect_to back, notice: "Welcome aboard!"
   else
     respond_to do |format|
       format.turbo_stream do
@@ -44,7 +52,7 @@ class EventShipCrewsController < ApplicationController
           html: "<div class='alert alert-warning small p-1 mb-2'>#{@crew_member.errors.full_messages.join(', ')}</div>".html_safe
         )
       end
-      format.html { redirect_to request.referer, alert: "Could not join crew." }
+      format.html { redirect_to back, alert: "Could not join the crew: #{@crew_member.errors.full_messages.to_sentence}." }
     end
   end
 end

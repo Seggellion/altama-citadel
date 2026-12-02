@@ -250,7 +250,7 @@ export default class extends Controller {
     }
     rows.push(["Sign-ups", checked("open") ? "Open" : "Closed"])
     const max = value("maximum_attendees")?.value
-    if (max) rows.push(["Max attendees", max])
+    if (max) rows.push(["Max captains", `${max} ships (crew unlimited)`])
     const keyword = value("keyword_required")?.value
     if (keyword) rows.push(["Ship keyword", keyword])
     this.summaryTarget.replaceChildren(...rows.flatMap(([term, detail]) => {

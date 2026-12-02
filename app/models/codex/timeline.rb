@@ -111,11 +111,15 @@ module Codex
       (captains + crew).compact.uniq.map { |user| user.rsi_username.presence || user.username }
     end
 
-    # "12 attended" for past events, "3 signed up" for upcoming ones.
+    # "12 attended · 4 ships" for past events, "3 signed up · 2/15 ships" for upcoming ones.
+    # The event limit (maximum_attendees) counts captains, i.e. ships; crew are unlimited.
     def org_event_attendance_label(event)
       count = org_event_attendees(event).size
       verb = event.started? ? "attended" : "signed up"
-      "#{count} #{verb}"
+      ships = event.event_users.size
+      limit = event.maximum_attendees.to_i
+      ship_text = limit.positive? ? "#{ships}/#{limit} ships" : "#{ships} #{'ship'.pluralize(ships)}"
+      "#{count} #{verb} · #{ship_text}"
     end
   end
 end

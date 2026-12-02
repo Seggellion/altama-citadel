@@ -43,8 +43,16 @@ module CodexEventsHelper
     Codex::EventTime.zone_label(zone, at)
   end
 
+  # Everyone going: captains plus their crews.
   def codex_attendee_count(event)
     event.event_users.size + event.event_ships.sum { |ship| ship.event_ship_crews.size }
+  end
+
+  # The event's limit (events.maximum_attendees) is on captains, i.e. ships. "3 / 15 ships".
+  def codex_captain_label(event)
+    count = event.event_users.size
+    limit = event.maximum_attendees.to_i
+    limit.positive? ? "#{count} / #{limit} ships#{' (full)' if count >= limit}" : "#{count} ships, no limit"
   end
 
   # Wraps a field with the error outline and message, if the form has an error on it.

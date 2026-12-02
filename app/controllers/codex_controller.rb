@@ -88,7 +88,7 @@ def event_join
   back = invite_path(id: current_event.id)
   return redirect_to(back, notice: "You're already on the roster.") if invite.joined?
   return redirect_to(back, alert: "This event has already started.") if invite.started?
-  return redirect_to(back, alert: "This event is full.") if invite.full?
+  return redirect_to(back, alert: "All captain spots are taken. You can still join a ship's crew.") if invite.full?
 
   ship_id = params[:ship_id].to_s
   ship_name = params.dig(:event_user, :ship_name).to_s.strip

@@ -20,6 +20,10 @@
             <% if manager %><%= link_to "Edit series", codex_edit_event_series_path(event.event_series_id), class: "enc-link" %><% end %>
           </dd>
         <% end %>
+        <dt>Captains</dt>
+        <dd><%= codex_captain_label(event) %></dd>
+        <dt>Attendees</dt>
+        <dd><%= codex_attendee_count(event) %> total (captains + crew; crew unlimited)</dd>
         <dt>Sign-ups</dt>
         <dd><%= event.open ? "Open" : "Closed" %><%= " (event has started)" if event.started? %></dd>
         <% if event.keyword_required.present? %>
@@ -35,7 +39,7 @@
       <% end %>
 
       <fieldset class="enc-group">
-        <legend>Attendees (<%= codex_attendee_count(event) %><%= " / #{event.maximum_attendees}" if event.maximum_attendees %>)</legend>
+        <legend>Attendees (<%= codex_attendee_count(event) %>)</legend>
         <% if event.event_users.empty? %>
           <p class="enc-group__hint">Nobody has signed up yet.</p>
         <% else %>

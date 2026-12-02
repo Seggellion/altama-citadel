@@ -80,19 +80,26 @@
                 </tr>
               <% end %>
               <tr>
-                <th>Seats</th>
+                <th>Captains</th>
                 <td>
                   <% if @invite.capacity %>
-                    <div class="invite-progress" role="progressbar" aria-valuemin="0" aria-valuemax="<%= @invite.capacity %>" aria-valuenow="<%= [@invite.attendee_count, @invite.capacity].min %>">
+                    <div class="invite-progress" role="progressbar" aria-label="Captain spots filled" aria-valuemin="0" aria-valuemax="<%= @invite.capacity %>" aria-valuenow="<%= [@invite.captain_count, @invite.capacity].min %>">
                       <span style="width: <%= @invite.fill_percent %>%"></span>
                     </div>
                     <div class="invite-sub">
-                      <%= @invite.attendee_count %> of <%= @invite.capacity %> filled ·
-                      <% if @invite.full? %><strong>Full</strong><% else %><%= pluralize(@invite.seats_left, "seat") %> left<% end %>
+                      <%= @invite.captain_count %> of <%= @invite.capacity %> ships ·
+                      <% if @invite.full? %><strong>All captain spots taken</strong><% else %><%= pluralize(@invite.seats_left, "spot") %> left<% end %>
                     </div>
                   <% else %>
-                    <%= pluralize(@invite.attendee_count, "attendee") %>, no limit
+                    <%= pluralize(@invite.captain_count, "ship") %>, no limit
                   <% end %>
+                </td>
+              </tr>
+              <tr>
+                <th>Attendees</th>
+                <td>
+                  <strong><%= @invite.attendee_count %></strong> total
+                  <span class="invite-sub">(<%= pluralize(@invite.captain_count, "captain") %> + <%= @invite.crew_count %> crew · crew unlimited)</span>
                 </td>
               </tr>
             </table>
@@ -109,7 +116,9 @@
                   <% if captain %>
                     <div>Flying <%= captain.label %><%= " · #{captain.ship_model}" if captain.ship_model.present? %><%= " \"#{captain.ship_name}\"" if captain.ship_name.present? %>.</div>
                   <% else %>
-                    <div>You're crewing aboard a captain's ship.</div>
+                    <% boarded = @invite.roster.find { |row| row.crew.any? { |c| c.user_id == current_user.id } } %>
+                    <% role = boarded&.crew&.find { |c| c.user_id == current_user.id }&.role %>
+                    <div>Crewing<%= " as #{role.tr('-', ' ')}" if role.present? %> aboard <%= boarded ? "#{boarded.name}'s #{boarded.ship_label}" : "a captain's ship" %>.</div>
                   <% end %>
                 </div>
               </div>
@@ -121,13 +130,25 @@
                 <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
                 <div><strong>This event has already started.</strong><div>Sign-ups are closed, but you can see who's flying.</div></div>
               </div>
-            <% when :full %>
-              <div class="invite-state">
-                <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
-                <div><strong>All <%= @invite.capacity %> seats are taken.</strong><div>You can still ask a captain on the roster for a spot on their crew.</div></div>
-              </div>
             <% else %>
-              <% if @invite.eligible_ships.empty? %>
+              <%# Two ways in: bring your own ship (counts against the captain limit) or board a ship
+                  already on the roster as crew (unlimited). %>
+              <% crew_first = @invite.full? && @invite.crew_open? %>
+              <div data-controller="w95" data-w95-tab-value="<%= crew_first ? 'crew' : 'captain' %>">
+              <% if @invite.crew_open? %>
+                <div class="w95-tabs invite-tabs" role="tablist">
+                  <button type="button" class="w95-tab" role="tab" data-w95-target="tab" data-tab="captain" data-action="w95#selectTab">Bring a ship</button>
+                  <button type="button" class="w95-tab" role="tab" data-w95-target="tab" data-tab="crew" data-action="w95#selectTab">Join a crew</button>
+                </div>
+              <% end %>
+              <div class="<%= 'w95-tabpanel invite-tabpanel' if @invite.crew_open? %>" data-w95-target="panel" data-tab="captain" <%= 'hidden' if crew_first %>>
+              <% if @invite.full? %>
+                <div class="invite-state">
+                  <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
+                  <div><strong>All <%= @invite.capacity %> captain spots are taken.</strong>
+                    <div><%= @invite.crew_open? ? "Crew are unlimited: join a ship on the Join a crew tab." : "Crew are unlimited: ask a captain for a spot aboard." %></div></div>
+                </div>
+              <% elsif @invite.eligible_ships.empty? %>
                 <div class="invite-state">
                   <span class="invite-state-icon invite-state-icon--warn" aria-hidden="true">!</span>
                   <div><strong>No ship models match this event yet.</strong><div>Ask the host to check the event's ship requirement.</div></div>
@@ -161,16 +182,59 @@
                     <%= form.text_field :ship_name, required: true, maxlength: 60, autocomplete: "off", placeholder: "e.g. Desert Rose" %>
                   </div>
                   <div class="invite-cta">
-                    <span class="invite-reward">+200 karma · +200 fame</span>
-                    <%= form.submit "Join Event", class: "w95-btn-default invite-join", data: { event_invite_target: "submit" } %>
+                    <span class="invite-reward">
+                      +200 karma · +200 fame
+                      <% if @invite.capacity %><br><%= pluralize(@invite.seats_left, "captain spot") %> left<% end %>
+                    </span>
+                    <%= form.submit "Join as Captain", class: "w95-btn-default invite-join", data: { event_invite_target: "submit" } %>
                   </div>
                 <% end %>
+                <% unless @invite.crew_open? %>
+                  <p class="invite-sub invite-crew-note">No ship to crew yet? Once a captain signs up, you can join their crew here.</p>
+                <% end %>
               <% end %>
+              </div>
+
+              <% if @invite.crew_open? %>
+                <div class="w95-tabpanel invite-tabpanel" data-w95-target="panel" data-tab="crew" <%= 'hidden' unless crew_first %>>
+                  <%= form_with scope: :event_ship_crew, url: event_ship_crews_path, method: :post, class: "invite-form invite-crew-form",
+                        data: { turbo: false } do |form| %>
+                    <p class="invite-sub invite-crew-intro">Board a ship that's already flying. Crew don't use a captain spot.</p>
+                    <div class="w95-field">
+                      <label for="invite_crew_ship">Ship</label>
+                      <select name="event_ship_crew[event_ship_id]" id="invite_crew_ship" required>
+                        <% if @invite.boardable_captains.size > 1 %><option value="">Select a ship…</option><% end %>
+                        <% @invite.boardable_captains.each do |row| %>
+                          <option value="<%= row.event_ship_id %>"><%= row.name %> · <%= row.ship_label %> (<%= pluralize(row.crew.size, "crew") %>)</option>
+                        <% end %>
+                      </select>
+                    </div>
+                    <div class="w95-field">
+                      <label for="invite_crew_role">Role</label>
+                      <select name="event_ship_crew[role]" id="invite_crew_role" required>
+                        <% EventShipCrew::ROLES.each do |role| %>
+                          <option value="<%= role %>" <%= 'selected' if role == 'Engineer' %>><%= role.tr('-', ' ') %></option>
+                        <% end %>
+                      </select>
+                    </div>
+                    <div class="w95-field">
+                      <label for="invite_crew_rsi">RSI handle</label>
+                      <input type="text" name="event_ship_crew[rsi_username]" id="invite_crew_rsi" value="<%= current_user.rsi_username %>"
+                             required autocomplete="off" spellcheck="false" placeholder="Your Star Citizen handle">
+                    </div>
+                    <div class="invite-cta">
+                      <span class="invite-reward">Crew are unlimited</span>
+                      <%= form.submit "Join as Crew", class: "w95-btn-default invite-join" %>
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+              </div>
             <% end %>
           </fieldset>
 
           <fieldset class="w95-group invite-roster">
-            <legend>Who's going (<%= @invite.attendee_count %>)</legend>
+            <legend>Who's going (<%= pluralize(@invite.attendee_count, "attendee") %> · <%= pluralize(@invite.captain_count, "ship") %>)</legend>
             <% if @invite.roster.empty? %>
               <div class="w95-empty invite-empty">No one has signed up yet.<br>Be the first captain on the roster.</div>
             <% else %>
@@ -230,7 +294,7 @@
 
       <div class="w95-status invite-status">
         <span><%= @invite.started? ? "Underway" : (start ? "Upcoming" : "Date TBA") %></span>
-        <span><%= @invite.capacity ? "#{@invite.attendee_count}/#{@invite.capacity} seats" : pluralize(@invite.attendee_count, "attendee") %></span>
+        <span><%= @invite.capacity ? "#{@invite.captain_count}/#{@invite.capacity} captains" : pluralize(@invite.captain_count, "captain") %> · <%= pluralize(@invite.attendee_count, "attendee") %></span>
         <span>Signed in as <%= current_user.username %></span>
       </div>
     </div>

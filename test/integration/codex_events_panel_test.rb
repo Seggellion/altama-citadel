@@ -108,7 +108,8 @@ class CodexEventsPanelTest < GiveawayIntegrationTestCase
     assert_response :success
     doc = panel
     assert_equal "Rally", doc.at_css(".enc-panel__heading").text
-    assert_match "Attendees (1 / 5)", doc.text
+    assert_match "Attendees (1)", doc.text
+    assert_match "1 / 5 ships", doc.at_css(".enc-facts").text
     assert_includes doc.css(".enc-listbox--attendees td").map { |td| td.text.strip }, @member.username
     assert doc.at_css("a[href='/leave_event?event_id=#{event.id}'][data-turbo-frame='_top']"), "member can leave"
     assert_nil doc.at_css("a[href='/codex/events/#{event.id}/edit']"), "members can't edit"

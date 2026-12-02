@@ -40,7 +40,7 @@ class EventInviteTest < GiveawayIntegrationTestCase
     desc = meta.("property", "og:description")
     assert_includes desc, "Hosted by HostPilot"
     assert_includes desc, @event.start_date.utc.strftime("%H:%M UTC")
-    assert_includes desc, "3 of 4 seats open"
+    assert_includes desc, "3 of 4 captain spots open · 1 going"
     assert_includes desc, "Haul across Daymar."
     assert_match %r{\Ahttp://[^/]+/assets/invite_convoy-\h+\.png\z}, meta.("property", "og:image")
     assert_equal "summary_large_image", meta.("name", "twitter:card")
@@ -88,7 +88,9 @@ class EventInviteTest < GiveawayIntegrationTestCase
     doc = Nokogiri::HTML(response.body)
     assert_includes doc.at_css(".invite-title").text, "Desert Convoy Run"
     assert_includes doc.at_css(".invite-details").text, "HostPilot"
-    assert_includes doc.at_css(".invite-details").text, "2 of 4 filled"
+    details = doc.at_css(".invite-details").text
+    assert_includes details, "1 of 4 ships", "crew don't use captain spots"
+    assert_includes details, "2 total"
     roster = doc.at_css(".invite-roster").text
     assert_includes roster, "HostPilot"
     assert_includes roster, "CrewPilot"
@@ -117,7 +119,7 @@ class EventInviteTest < GiveawayIntegrationTestCase
     @event.update!(start_date: 2.days.from_now, maximum_attendees: 1)
     join(@host)
     get invite_path(id: @event.id)
-    assert_includes response.body, "seats are taken"
+    assert_includes response.body, "captain spots are taken"
   end
 
   test "an unknown event shows a not-found window instead of a blank page" do
@@ -155,7 +157,7 @@ class EventInviteTest < GiveawayIntegrationTestCase
     other.update!(maximum_attendees: 1)
     join(@host, other)
     post event_join_path, params: join_params(event: other)
-    assert_equal "This event is full.", flash[:alert]
+    assert_equal "All captain spots are taken. You can still join a ship's crew.", flash[:alert]
   end
 
   test "must-join-all series sign the captain up for every event in the series" do
@@ -165,5 +167,69 @@ class EventInviteTest < GiveawayIntegrationTestCase
     login_as(@guest)
     post event_join_path, params: join_params(event: first)
     assert_equal [first.id, second.id].sort, EventUser.where(user_id: @guest.id).pluck(:event_id).sort
+  end
+
+  # The event limit is on captains (ships). Crew are unlimited and join an existing ship.
+  test "when every captain spot is taken, invitees can still join a ship as crew" do
+    @event.update!(maximum_attendees: 1)
+    host_ship = join(@host)
+    login_as(@guest)
+
+    get invite_path(id: @event.id)
+    doc = Nokogiri::HTML(response.body)
+    assert_includes doc.at_css(".invite-signup").text, "captain spots are taken"
+    crew_form = doc.at_css("form.invite-crew-form")
+    assert crew_form, "crew form is offered"
+    assert crew_form.at_css("select[name='event_ship_crew[event_ship_id]'] option[value='#{host_ship.id}']")
+    assert_equal "crew", doc.at_css(".invite-signup [data-controller='w95']")["data-w95-tab-value"], "crew tab opens first"
+
+    assert_difference -> { EventShipCrew.count } => 1 do
+      post event_ship_crews_path, params: { event_ship_crew: { event_ship_id: host_ship.id, role: "Engineer", rsi_username: "GuestPilot" } },
+                                  headers: { "Referer" => invite_url(id: @event.id) }
+    end
+    assert_redirected_to invite_url(id: @event.id)
+    follow_redirect!
+    doc = Nokogiri::HTML(response.body)
+    assert_includes doc.at_css(".invite-signup").text, "Crewing as Engineer aboard HostPilot"
+    assert_includes doc.at_css(".invite-details").text, "1 of 1 ships"
+    assert_includes doc.at_css(".invite-details").text, "2 total"
+  end
+
+  test "a person can't be both a captain and crew, or crew on two ships, in one event" do
+    host_ship = join(@host)
+    other_captain = make_user("cap2", rsi_username: "OtherCap")
+    other_ship = join(other_captain, ship_name: "Second")
+    join(@guest)
+
+    crew = EventShipCrew.new(user: @guest, event_ship: host_ship, role: "Pilot")
+    assert_not crew.valid?
+    assert_includes crew.errors.full_messages.to_sentence, "already flying your own ship"
+
+    sailor = make_user("sailor", rsi_username: "Sailor")
+    EventShipCrew.create!(user: sailor, event_ship: host_ship, role: "Pilot")
+    second = EventShipCrew.new(user: sailor, event_ship: other_ship, role: "Pilot")
+    assert_not second.valid?
+    assert_includes second.errors.full_messages.to_sentence, "already crewing another ship"
+  end
+
+  test "crew already on the roster can't also sign up as a captain" do
+    host_ship = join(@host)
+    EventShipCrew.create!(user: @guest, event_ship: host_ship, role: "Pilot")
+    login_as(@guest)
+    assert_no_difference -> { EventUser.count } do
+      post event_join_path, params: join_params
+    end
+    assert_equal "You're already on the roster.", flash[:notice]
+  end
+
+  test "the Codex join (event_users#create) also stops at the captain limit" do
+    @event.update!(maximum_attendees: 1, open: true)
+    join(@host)
+    usership = Usership.create!(user_id: @guest.id, ship_id: @ship.id, ship_name: "Spare", model: @ship.model)
+    login_as(@guest)
+    assert_no_difference -> { EventUser.count } do
+      post event_users_path, params: { event_user: { usership_id: usership.id, event_id: @event.id } }
+    end
+    assert_equal "All captain spots are taken. You can still join a ship's crew.", flash[:alert]
   end
 end
