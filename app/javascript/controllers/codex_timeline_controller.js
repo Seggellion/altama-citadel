@@ -8,6 +8,7 @@ const ZOOM_PRESETS = [6, 12, 24, 60, 120]          // pixels per year
 const MARK_STEP = { 6: 100, 12: 50, 24: 25, 60: 10, 120: 5 }
 const DEFAULT_PPY = 24
 const ROW_GAP = 8                                  // minimum px between items in one row
+const DRAG_THRESHOLD = 4                           // px of movement before a press becomes a pan
 const LABEL_SPACING = 520                          // px between repeated era names
 const STORE = "codexTimeline."
 
@@ -135,24 +136,57 @@ export default class extends Controller {
     this.save("centre", year.toFixed(2))
   }
 
+  // Mouse wheel: Ctrl zooms; Shift scrolls sideways; a plain wheel scrolls up/down while the
+  // timeline can scroll that way, and only turns into sideways scrolling when it can't (no rows
+  // below, or already at that edge). Trackpad sideways swipes are left to the browser, and events
+  // we don't use are never cancelled, so the page around the timeline can still scroll.
   wheel(event) {
+    const s = this.scrollerTarget
     if (event.ctrlKey) {
       event.preventDefault()
       this.stepZoom(event.deltaY < 0 ? 1 : -1)
-    } else if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-      event.preventDefault()
-      this.hidePopup()
-      this.scrollerTarget.scrollLeft += event.deltaY
+      return
     }
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return // horizontal swipe: native
+
+    const delta = this.wheelPixels(event, event.deltaY)
+    if (delta === 0) return
+    if (event.shiftKey) {
+      event.preventDefault() // some browsers map Shift+wheel themselves; do it consistently
+      this.hidePopup()
+      s.scrollLeft += delta
+      return
+    }
+    const maxTop = s.scrollHeight - s.clientHeight
+    const canScrollVertically = delta < 0 ? s.scrollTop > 0 : s.scrollTop < maxTop - 1
+    if (canScrollVertically) return // native vertical scroll
+
+    const maxLeft = s.scrollWidth - s.clientWidth
+    const canScrollSideways = delta < 0 ? s.scrollLeft > 0 : s.scrollLeft < maxLeft - 1
+    if (!canScrollSideways) return // let the page scroll
+    event.preventDefault()
+    this.hidePopup()
+    s.scrollLeft += delta
+  }
+
+  // Wheel deltas can be in pixels, lines or pages.
+  wheelPixels(event, delta) {
+    if (event.deltaMode === 1) return delta * 40
+    if (event.deltaMode === 2) return delta * this.scrollerTarget.clientWidth * 0.8
+    return delta
   }
 
   scrollerKey(event) {
     if (event.target !== this.scrollerTarget) return
     const page = this.scrollerTarget.clientWidth * 0.8
-    const moves = { ArrowLeft: -60, ArrowRight: 60, PageUp: -page, PageDown: page }
+    const moves = {
+      ArrowLeft: { left: -60 }, ArrowRight: { left: 60 },
+      ArrowUp: { top: -60 }, ArrowDown: { top: 60 },
+      PageUp: { left: -page }, PageDown: { left: page }
+    }
     if (event.key in moves) {
       event.preventDefault()
-      this.scrollerTarget.scrollBy({ left: moves[event.key], behavior: "smooth" })
+      this.scrollerTarget.scrollBy({ ...moves[event.key], behavior: "smooth" })
     } else if (event.key === "Home") {
       event.preventDefault()
       this.jumpStart()
@@ -162,33 +196,63 @@ export default class extends Controller {
     }
   }
 
-  // Drag the empty canvas to pan.
+  // Click and drag pans the timeline in both directions, from anywhere except an entry, an org
+  // event or a control. A press only becomes a drag after DRAG_THRESHOLD px of movement, so a
+  // plain click (e.g. on an era band) still works; the click that ends a real drag is swallowed.
   panStart(event) {
-    if (event.button !== 0 || event.target.closest(".enc-entry, .enc-era, button, a, input")) return
+    if (event.pointerType === "touch") return // touch scrolls natively
+    if (event.button !== 0 || event.target.closest(".enc-entry, button, a, input, select, textarea, label")) return
     const s = this.scrollerTarget
-    // Leave the native scrollbar alone.
+    // Leave the native scrollbars alone.
     const box = s.getBoundingClientRect()
     if (event.clientY > box.top + s.clientHeight || event.clientX > box.left + s.clientWidth) return
-    this.pan = { x: event.clientX, left: s.scrollLeft, id: event.pointerId }
-    this.onPanMove = (e) => { s.scrollLeft = this.pan.left - (e.clientX - this.pan.x) }
+
+    event.preventDefault() // no text selection or native drag-and-drop while panning
+    s.focus({ preventScroll: true })
+    this.pan = { x: event.clientX, y: event.clientY, left: s.scrollLeft, top: s.scrollTop, id: event.pointerId, moved: false }
+    this.onPanMove = (e) => this.panMove(e)
     this.onPanEnd = () => this.endPan()
-    s.setPointerCapture(event.pointerId)
     s.addEventListener("pointermove", this.onPanMove)
     s.addEventListener("pointerup", this.onPanEnd)
     s.addEventListener("pointercancel", this.onPanEnd)
-    s.classList.add("is-panning")
-    this.hidePopup()
+    s.addEventListener("lostpointercapture", this.onPanEnd)
+  }
+
+  panMove(event) {
+    const pan = this.pan
+    if (!pan) return
+    const dx = event.clientX - pan.x
+    const dy = event.clientY - pan.y
+    if (!pan.moved) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+      pan.moved = true
+      // Capture only once it is a real drag: capturing on press would retarget a plain click
+      // (e.g. on an era band) to the scroller.
+      this.scrollerTarget.setPointerCapture(pan.id)
+      this.scrollerTarget.classList.add("is-panning")
+      this.hidePopup()
+    }
+    this.scrollerTarget.scrollLeft = pan.left - dx
+    this.scrollerTarget.scrollTop = pan.top - dy
   }
 
   endPan() {
-    if (!this.pan) return
+    const pan = this.pan
+    if (!pan) return
+    this.pan = null
     const s = this.scrollerTarget
     s.removeEventListener("pointermove", this.onPanMove)
     s.removeEventListener("pointerup", this.onPanEnd)
     s.removeEventListener("pointercancel", this.onPanEnd)
-    if (s.hasPointerCapture?.(this.pan.id)) s.releasePointerCapture(this.pan.id)
+    s.removeEventListener("lostpointercapture", this.onPanEnd)
+    if (s.hasPointerCapture?.(pan.id)) s.releasePointerCapture(pan.id)
     s.classList.remove("is-panning")
-    this.pan = null
+    if (pan.moved) {
+      // Swallow the click the browser fires after the drag, so it can't open a popup.
+      const swallow = (e) => { e.stopPropagation(); e.preventDefault() }
+      window.addEventListener("click", swallow, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0)
+    }
   }
 
   // ---- org events ---------------------------------------------------------------------------

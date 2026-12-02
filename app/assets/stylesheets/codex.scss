@@ -791,7 +791,7 @@ $enc-face: #c0c0c0;
     overflow-y: auto;
     cursor: grab;
     outline: none;
-    &.is-panning { cursor: grabbing; user-select: none; }
+    &.is-panning { cursor: grabbing; user-select: none; * { cursor: grabbing !important; } }
 
     // Windows 95 scrollbar
     &::-webkit-scrollbar { width: 16px; height: 16px; }

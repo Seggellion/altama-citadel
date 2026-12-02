@@ -19,7 +19,7 @@
   <% if tick %>
     <span class="enc-entry__tick" aria-hidden="true"></span>
   <% else %>
-    <span class="enc-entry__icon<%= ' enc-entry__icon--placeholder' unless icon.own %>"><%= tag.img(src: icon.src, srcset: icon.srcset, alt: "", width: 56, height: 56, loading: "lazy") %></span>
+    <span class="enc-entry__icon<%= ' enc-entry__icon--placeholder' unless icon.own %>"><%= tag.img(src: icon.src, srcset: icon.srcset, alt: "", width: 56, height: 56, loading: "lazy", draggable: false) %></span>
   <% end %>
   <span class="enc-entry__caption"><%= entry.caption.presence || entry.title %></span>
 </div>

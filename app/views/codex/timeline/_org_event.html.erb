@@ -15,7 +15,7 @@
      data-era="Org event"
      title="<%= [event.title, date_label, attendance].join(' · ') %>"
      data-action="click->codex-timeline#openOrgEvent keydown->codex-timeline#orgEventKey">
-  <span class="enc-entry__icon"><%= image_tag("New_DaymarRallyLogo_Standard_Icon_Web.png", alt: "", width: 56, height: 56) %></span>
+  <span class="enc-entry__icon"><%= image_tag("New_DaymarRallyLogo_Standard_Icon_Web.png", alt: "", width: 56, height: 56, draggable: false) %></span>
   <span class="enc-entry__caption"><%= event.title %></span>
   <span class="enc-entry__attendance"><%= attendance %></span>
 </div>
