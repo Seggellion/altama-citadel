@@ -34,8 +34,12 @@ skip_before_action :verify_authenticity_token, only: [:discord, :failure]
 
       captain_username = session.delete(:captain)
       event_id = session.delete(:event_id_for_signup)
+      rsi_verify = session.delete(:return_to_rsi_verify)
 
-      if captain_username
+      if rsi_verify
+        # If they came from a /verify_rsi link, send them back there
+        redirect_to verify_rsi_path
+      elsif captain_username
         # If they came from a /join_crew link, send them back there
         redirect_to join_crew_path(captain_username)
       elsif event_id

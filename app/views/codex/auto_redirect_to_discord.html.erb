@@ -1,6 +1,7 @@
-<%# Signed-out visitors are sent to Discord sign-in. Invite and join-crew links still carry share tags. %>
+<%# Signed-out visitors are sent to Discord sign-in. Invite, join-crew and verify-RSI links still carry share tags. %>
 <%= render "codex/invite_meta", invite: @invite if @invite %>
 <%= render "codex/join_crew_meta", lobby: @crew_lobby if @crew_lobby %>
+<%= render "rsi_verifications/meta" if @rsi_verify_share %>
 <form id="discord_oauth" action="<%= user_discord_omniauth_authorize_path %>" method="post" style="display: none;">
   <%= hidden_field_tag :authenticity_token, form_authenticity_token %>
 </form>

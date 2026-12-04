@@ -181,6 +181,8 @@ post 'verify_username', to: 'event_ship_crews#verify_username'
   get 'verify_username', to: 'codex#verify_username'
   get '/invite/:id', to: 'codex#invite', as: 'invite'
   get 'join_crew/:username', to: 'codex#join_crew', as: :join_crew
+  get 'verify_rsi', to: 'rsi_verifications#show', as: :verify_rsi
+  post 'verify_rsi', to: 'rsi_verifications#create'
 
   post '/event_join', to: 'codex#event_join', as: 'event_join'
   delete '/event_leave', to: 'codex#event_leave', as: 'event_leave'

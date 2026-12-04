@@ -338,3 +338,59 @@ $inv-navy: #000080;
   .w95 .crew-ship .crew-board-form .w95-field { grid-template-columns: 1fr; }
   .w95 .crew-ship input[type=submit].invite-join { width: 100%; }
 }
+
+// Verify RSI handle page (app/views/rsi_verifications/show.html.erb): a Win95 setup wizard, with the
+// RSI Activate art down the left like the picture panel of an install wizard.
+.w95.w95-window.rsi-verify-window { max-width: 760px; }
+
+.w95 .rsi-verify-wizard {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 14px;
+  align-items: start;
+
+  .rsi-verify-art {
+    @include inv-sunken;
+    background: #000080;
+    padding: 2px;
+    img { display: block; width: 100%; height: auto; }
+  }
+  .rsi-verify-main { min-width: 0; }
+  h1 { font-size: 22px; margin-top: 2px; }
+  fieldset.w95-group { margin-top: 10px; }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+    .rsi-verify-art { display: none; }
+  }
+}
+
+.w95 table.rsi-verify-facts {
+  border-collapse: collapse;
+  th { text-align: left; font-weight: normal; color: #303030; padding: 2px 14px 2px 0; white-space: nowrap; vertical-align: top; }
+  td { padding: 2px 0; overflow-wrap: anywhere; }
+}
+
+.w95 .rsi-verify-code {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  input[type=text] {
+    flex: 1;
+    min-width: 0;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 20px;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+}
+
+.w95 .rsi-verify-steps { margin: 8px 0 2px; padding-left: 22px; li { margin: 3px 0; } }
+
+.w95 .rsi-verify-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  input[type=text] { flex: 1; min-width: 180px; }
+}

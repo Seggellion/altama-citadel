@@ -1,0 +1,91 @@
+<%# Verify RSI handle (/verify_rsi). A shareable page where a signed-in member proves which RSI handle
+    is theirs by putting a code in their RSI dossier bio, laid out like a Windows 95 setup wizard.
+    Posts to rsi_verifications#create, which reads the bio back (RsiUser.bio_proof). %>
+<%= render "rsi_verifications/meta" %>
+<% verified = current_user.rsi_verify == true && current_user.rsi_username.present? %>
+
+<div id="invite-page" class="rsi-verify-page" data-controller="rsi-verify">
+  <div class="invite-shell invite-shell--center">
+    <div class="w95 w95-window invite-window rsi-verify-window" role="main">
+      <div class="w95-titlebar">
+        <span class="invite-titlebar-name">
+          <%= image_tag "citadel_logo.png", alt: "", class: "invite-titlebar-icon" %>
+          Verify RSI Handle
+        </span>
+        <%= link_to "×", desktop_path, class: "w95-close", title: "Close", aria: { label: "Close" } %>
+      </div>
+
+      <div class="w95-body">
+        <div class="rsi-verify-wizard">
+          <div class="rsi-verify-art" aria-hidden="true">
+            <%= image_tag "rsi_activate.png", alt: "" %>
+          </div>
+
+          <div class="rsi-verify-main">
+            <h1>Verify your RSI handle</h1>
+            <p>Prove which Star Citizen handle is yours, so hosts and crews on the Citadel know who they're inviting in game.</p>
+
+            <% { notice: "notice", alert: "alert" }.each do |key, css| %>
+              <% if flash[key].present? %>
+                <div class="w95-message <%= css %>" role="status">
+                  <span class="w95-icon"><%= key == :alert ? "!" : "i" %></span>
+                  <span><%= flash[key] %></span>
+                </div>
+              <% end %>
+            <% end %>
+
+            <fieldset class="w95-group">
+              <legend>Your Citadel account</legend>
+              <table class="rsi-verify-facts">
+                <tr><th>Signed in as</th><td><%= current_user.username %></td></tr>
+                <tr>
+                  <th>RSI handle</th>
+                  <td>
+                    <% if current_user.rsi_username.present? %>
+                      <strong><%= current_user.rsi_username %></strong>
+                      <% if verified %>
+                        <span class="invite-verified" title="RSI verified handle">&#10003;</span> Verified
+                      <% else %>
+                        <span class="invite-muted">(not verified)</span>
+                      <% end %>
+                    <% else %>
+                      <span class="invite-muted">None yet</span>
+                    <% end %>
+                  </td>
+                </tr>
+              </table>
+            </fieldset>
+
+            <fieldset class="w95-group">
+              <legend>Step 1: Put this code in your RSI bio</legend>
+              <div class="rsi-verify-code">
+                <input type="text" value="<%= @code %>" readonly aria-label="Verification code"
+                       data-rsi-verify-target="code" data-action="focus->rsi-verify#select">
+                <button type="button" class="w95-btn-small" data-action="rsi-verify#copy" data-rsi-verify-target="copyButton">Copy</button>
+              </div>
+              <ol class="rsi-verify-steps">
+                <li>Open your <%= link_to "RSI profile settings", "https://robertsspaceindustries.com/account/profile", target: "_blank", rel: "noopener" %> (sign in on the RSI site if asked).</li>
+                <li>Paste the code anywhere in your <strong>Bio</strong> and press <strong>Apply all changes</strong>.</li>
+              </ol>
+            </fieldset>
+
+            <fieldset class="w95-group">
+              <legend>Step 2: Check it</legend>
+              <%= form_with url: verify_rsi_path, method: :post, local: true, class: "rsi-verify-form" do |f| %>
+                <%= f.label :rsi_username, "RSI handle" %>
+                <%= f.text_field :rsi_username, value: @handle, required: true, autocomplete: "off", spellcheck: false,
+                                 placeholder: "Your handle, not your display name" %>
+                <%= f.submit "Verify", class: "w95-btn-default", data: { disable_with: "Checking..." } %>
+              <% end %>
+              <p class="invite-sub">Your handle is the name in your RSI profile link: robertsspaceindustries.com/citizens/<strong>Handle</strong>. Once it's verified you can take the code out of your bio.</p>
+            </fieldset>
+
+            <div class="w95-actions">
+              <%= link_to "Open the Citadel", desktop_path, class: "w95-btn" %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

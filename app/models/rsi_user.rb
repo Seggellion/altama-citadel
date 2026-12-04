@@ -1,3 +1,5 @@
+require "net/http"
+
 
 class RsiUser < ApplicationRecord
   class << self
@@ -70,7 +72,52 @@ def discord_user_check(discord_user,role_name)
   end
 end
 
+    # Proves an RSI handle belongs to someone: `code` must appear in the bio of that citizen's
+    # dossier on robertsspaceindustries.com. Used by the desktop RSI Activate app (rsi_auth) and
+    # the shareable /verify_rsi page. Returns { verified: true, handle: "AsSpelledOnRsi" } or
+    # { verified: false, reason: :not_found | :code_missing | :unreachable }.
+    def bio_proof(handle, code)
+      handle = handle.to_s.strip
+      return { verified: false, reason: :not_found } unless Codex::RsiHandle.valid_format?(handle)
+      return { verified: false, reason: :code_missing } if code.blank?
+
+      html = fetch_dossier(handle)
+      return { verified: false, reason: :unreachable } if html.nil?
+      return { verified: false, reason: :not_found } if html == :not_found
+
+      doc = Nokogiri::HTML(html)
+      entry = doc.css(".info .entry").find { |e| e.at_css(".label")&.text.to_s.strip == "Handle name" }
+      found = (entry&.at_css("strong.value") || doc.css("strong.value")[2])&.text.to_s.strip
+      return { verified: false, reason: :not_found } unless found.present? && found.casecmp?(handle)
+
+      bio = doc.at_css(".bio .value")&.text.to_s
+      return { verified: false, handle: found, reason: :code_missing } unless bio.include?(code)
+
+      { verified: true, handle: found }
+    end
+
     private
+
+    # The citizen dossier page's HTML, :not_found for a 404, nil when RSI can't be reached.
+    def fetch_dossier(handle, redirects = 3)
+      uri = URI.parse("https://robertsspaceindustries.com/en/citizens/#{handle}")
+      loop do
+        response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 8, read_timeout: 8) do |http|
+          http.get(uri.request_uri, "User-Agent" => "Mozilla/5.0 (Altama Citadel)")
+        end
+        case response
+        when Net::HTTPSuccess then return response.body
+        when Net::HTTPNotFound then return :not_found
+        when Net::HTTPRedirection
+          return nil if (redirects -= 1).negative?
+          uri = URI.join(uri.to_s, response["location"])
+        else return nil
+        end
+      end
+    rescue StandardError => e
+      Rails.logger.warn("[RsiUser] dossier fetch failed for #{handle}: #{e.class}: #{e.message}")
+      nil
+    end
 
     URL = "https://robertsspaceindustries.com/orgs/ALTAMA/members"
 
@@ -80,21 +127,9 @@ end
 
 
     def rsi_auth(hash, user, rsi_name)
-      profile_url = "https://robertsspaceindustries.com/citizens/#{rsi_name}"
-
-      begin
-        doc =  Nokogiri::HTML(URI.open(profile_url).read)
-      rescue Exception => ex
-        return
-      end
-
-      user = User.find_by_id(user)    
-      
-      hash_match = doc.search(".bio .value:contains('#{hash}')").first
-
-      handle_name = doc.css('strong.value')[2].text
+      user = User.find_by_id(user)
       verified = nil
-      if handle_name.downcase == rsi_name.downcase && hash_match.present?
+      if user && bio_proof(rsi_name, hash)[:verified]
         verified = true
         rsi_user = RsiUser.find_by(username: rsi_name)
         discord_user = DiscordUser.find_by(username: user.username)

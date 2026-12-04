@@ -1,0 +1,21 @@
+<%# Share-link tags for /verify_rsi (Open Graph, Twitter/X card, Discord embed colour).
+    Rendered for signed-out visitors too, because link unfurlers never sign in. %>
+<% title = "Verify your RSI handle" %>
+<% summary = "Prove which Star Citizen handle is yours on the Altama Citadel: sign in with Discord, put a code in your RSI bio, and press Verify." %>
+<% image = image_url("rsi_activate.png") %>
+<% content_for :title, "#{title} | Altama Citadel" %>
+<% content_for :head do %>
+  <meta name="description" content="<%= summary %>">
+  <meta name="theme-color" content="#000080">
+  <link rel="canonical" href="<%= verify_rsi_url %>">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Altama Citadel">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:description" content="<%= summary %>">
+  <meta property="og:url" content="<%= verify_rsi_url %>">
+  <meta property="og:image" content="<%= image %>">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="<%= title %>">
+  <meta name="twitter:description" content="<%= summary %>">
+  <meta name="twitter:image" content="<%= image %>">
+<% end %>
