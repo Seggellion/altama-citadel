@@ -6,15 +6,18 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["localDate", "localDateTime", "utcNote", "countdown", "form", "submit", "rsi", "rsiStatus",
                     "window", "titlebar"]
-  static values = { start: String, dragKey: { type: String, default: "invite_window_offset" } }
+  static values = { start: String, moveOnAt: String, nextUrl: String,
+                    dragKey: { type: String, default: "invite_window_offset" } }
 
   connect() {
     this.start = this.startValue ? new Date(this.startValue) : null
     if (this.start && !isNaN(this.start)) {
+      this.wasUpcoming = Date.now() < this.start
       this.showLocalTimes()
       this.tick()
       this.timer = setInterval(() => this.tick(), 1000)
     }
+    this.watchSchedule()
     this.validate()
     this.onDragMove = this.dragMove.bind(this)
     this.onDragEnd = this.endDrag.bind(this)
@@ -25,6 +28,7 @@ export default class extends Controller {
 
   disconnect() {
     clearInterval(this.timer)
+    clearInterval(this.scheduleTimer)
     window.removeEventListener("resize", this.onResize)
     this.endDrag()
   }
@@ -107,6 +111,28 @@ export default class extends Controller {
       this.utcNoteTarget.textContent = `${utc} UTC`
       this.utcNoteTarget.hidden = false
     }
+  }
+
+  // A page left open across the start reloads once the event starts (the server then closes
+  // sign-ups), and two hours later moves on to the next event in the series (nextUrl), so the
+  // countdown is always for the event people are heading for. Checked on an interval rather than
+  // one long setTimeout, which breaks past ~24 days and drifts while the laptop sleeps.
+  watchSchedule() {
+    const moveOnAt = this.moveOnAtValue ? new Date(this.moveOnAtValue) : null
+    const hasMoveOn = moveOnAt && !isNaN(moveOnAt) && this.nextUrlValue
+    if (!this.wasUpcoming && !hasMoveOn) return
+    const check = () => {
+      const now = Date.now()
+      if (hasMoveOn && now >= moveOnAt) {
+        clearInterval(this.scheduleTimer)
+        window.location.replace(this.nextUrlValue)
+      } else if (this.wasUpcoming && now >= this.start) {
+        this.wasUpcoming = false
+        if (!hasMoveOn) clearInterval(this.scheduleTimer)
+        window.location.reload()
+      }
+    }
+    this.scheduleTimer = setInterval(check, 5000)
   }
 
   tick() {

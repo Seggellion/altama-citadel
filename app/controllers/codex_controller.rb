@@ -20,6 +20,16 @@ class CodexController < ApplicationController
   ## stuff for link invite
 
   def invite
+    # Two hours after an event in a series starts, its invite link moves on to the next event, so
+    # the countdown stays accurate. ?past=1 (the Briefing schedule's links) keeps the past event.
+    if params[:past].blank? && (event = Event.find_by(id: params[:id]))
+      upcoming = Codex::Invite.new(event, nil)
+      if upcoming.move_on?
+        flash[:notice] = "#{event.title} has ended. Here's the next event in #{upcoming.series.title}."
+        redirect_to invite_path(id: upcoming.next_series_event.id) and return
+      end
+    end
+
     unless user_signed_in?
       # Discord sign-in brings them back here (Users::OmniauthCallbacksController#discord).
       session[:event_id_for_signup] = params[:id]
@@ -106,7 +116,8 @@ def event_join
   # Reuse the captain's ship of that model and name, so the ship keeps one history across events.
   usership = Codex::Captaincy.find_or_create_usership(current_user, Ship.find(ship_id), ship_name)
 
-  events = invite.must_join_all? ? invite.series_events : [current_event]
+  # Past dates in a series are never joined.
+  events = invite.join_events
   ActiveRecord::Base.transaction do
     events.each do |event|
       next if EventUser.exists?(user_id: current_user.id, event_id: event.id)

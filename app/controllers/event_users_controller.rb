@@ -46,19 +46,15 @@ class EventUsersController < ApplicationController
       # The event's limit (maximum_attendees) is on captains; crew don't count against it.
       invite = Codex::Invite.new(current_event, current_user)
       return redirect_to(root_path, notice: "You're already on that event.") if invite.joined?
+      return redirect_to(root_path, alert: "This event has already started.") if invite.started?
       return redirect_to(root_path, alert: "All captain spots are taken. You can still join a ship's crew.") if invite.full?
 
-      event_series = EventSeries.find_by_id(current_event.event_series_id)
-      
-      if current_event.event_series_id && event_series&.must_join_all
-        Event.where(event_series_id: current_event.event_series_id).each do |event|
-          event_user = create_event_user(usership, event)
-          create_event_ship(event_user, usership, event)
-          update_user_stats
-        end
-      else
-        event_user = create_event_user(usership, current_event)
-        create_event_ship(event_user, usership, current_event)
+      # A must-join-all series signs the captain up for its events still to come, never past dates.
+      invite.join_events.each do |event|
+        next if EventUser.exists?(user_id: current_user.id, event_id: event.id)
+
+        event_user = create_event_user(usership, event)
+        create_event_ship(event_user, usership, event)
         update_user_stats
       end
     

@@ -6,7 +6,11 @@
 <%= render "codex/invite_meta", invite: @invite %>
 
 <div id="invite-page" data-controller="event-invite"
-     data-event-invite-start-value="<%= start&.utc&.iso8601 %>">
+     data-event-invite-start-value="<%= start&.utc&.iso8601 %>"
+     <% if @invite.move_on_at && params[:past].blank? %>
+     data-event-invite-move-on-at-value="<%= @invite.move_on_at.utc.iso8601 %>"
+     data-event-invite-next-url-value="<%= invite_path(id: @invite.next_series_event.id) %>"
+     <% end %>>
   <div class="invite-shell">
     <div class="w95 w95-window invite-window" role="main" data-event-invite-target="window">
       <div class="w95-titlebar" data-event-invite-target="titlebar" data-action="pointerdown->event-invite#startDrag">
@@ -299,11 +303,19 @@
             <% if @invite.series_events.size > 1 %>
               <div class="invite-series">
                 <strong><%= @invite.series.title %> schedule</strong>
+                <%# Each row opens that event's invite. Past events carry ?past=1 so the link stays on
+                    them instead of moving on to the next event. %>
                 <ul>
                   <% @invite.series_events.each do |series_event| %>
-                    <li class="<%= 'current' if series_event.id == event.id %>">
-                      <span><%= series_event.title %></span>
-                      <span><%= series_event.start_date ? codex_time_tag(series_event.start_date) : "TBA" %></span>
+                    <% current = series_event.id == event.id %>
+                    <% past = series_event.started? %>
+                    <li class="<%= class_names(current: current, past: past) %>">
+                      <%= link_to (past ? invite_path(id: series_event.id, past: 1) : invite_path(id: series_event.id)),
+                            class: "invite-series-link", aria: { current: ("page" if current) },
+                            title: (current ? "You're viewing this event" : "Open #{series_event.title}") do %>
+                        <span><%= series_event.title %><%= " (ended)" if past && !current %></span>
+                        <span><%= series_event.start_date ? codex_time_tag(series_event.start_date) : "TBA" %></span>
+                      <% end %>
                     </li>
                   <% end %>
                 </ul>

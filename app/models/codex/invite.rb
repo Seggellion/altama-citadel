@@ -150,6 +150,37 @@ module Codex
       series&.must_join_all == true
     end
 
+    # How long an event's invite page stays up after its start before a plain visit moves on to
+    # the next event in the series, so the countdown always shows the event people are heading for.
+    MOVE_ON_AFTER = 2.hours
+
+    # The events a captain is signed up for when they join this one: the series' events that haven't
+    # started yet (must-join-all) or just this event. Past dates are never joined.
+    def join_events
+      events = must_join_all? ? series_events : [event]
+      events.reject(&:started?)
+    end
+
+    # The first event in the series, after this one, that hasn't started yet.
+    def next_series_event
+      return @next_series_event if defined?(@next_series_event)
+
+      @next_series_event = series_events.find do |other|
+        other.id != event.id && other.start_date && !other.started? &&
+          (event.start_date.nil? || other.start_date >= event.start_date)
+      end
+    end
+
+    # When the invite page sends visitors on to the next event: MOVE_ON_AFTER past the start, if the
+    # series has an event still to come. nil when it never moves on.
+    def move_on_at
+      event.start_date && next_series_event && event.start_date + MOVE_ON_AFTER
+    end
+
+    def move_on?
+      move_on_at.present? && Time.current >= move_on_at
+    end
+
     # Ship models a captain may bring. An event without a ship keyword accepts any ship.
     def eligible_ships
       @eligible_ships ||= begin

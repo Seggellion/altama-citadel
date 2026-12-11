@@ -273,4 +273,74 @@ class EventInviteTest < GiveawayIntegrationTestCase
     get invite_path(id: @event.id)
     assert Nokogiri::HTML(response.body).at_css(".invite-roster .invite-crew-row .invite-verified"), "verified mark on the roster"
   end
+
+  # ---- Series: schedule navigation, past dates, moving on to the next event ----
+
+  def rally_series(must_join_all: false)
+    series = EventSeries.create!(title: "Daymar Rally", must_join_all: must_join_all)
+    legs = [-1.day, 1.day, 2.days].each_with_index.map do |offset, i|
+      Event.create!(title: "Leg #{i + 1}", start_date: Time.current + offset, event_series_id: series.id,
+                    keyword_required: "SF", owner_id: @host.id)
+    end
+    [series, *legs]
+  end
+
+  test "the Briefing schedule rows link to each event's invite, past ones without moving on" do
+    _series, past, current, upcoming = rally_series
+    login_as(@guest)
+    get invite_path(id: current.id)
+    rows = Nokogiri::HTML(response.body).css(".invite-series li")
+    assert_equal 3, rows.size
+    assert_equal invite_path(id: past.id, past: 1), rows[0].at_css("a.invite-series-link")["href"]
+    assert_includes rows[0]["class"], "past"
+    assert_equal invite_path(id: current.id), rows[1].at_css("a.invite-series-link")["href"]
+    assert_equal "page", rows[1].at_css("a")["aria-current"]
+    assert_equal invite_path(id: upcoming.id), rows[2].at_css("a.invite-series-link")["href"]
+
+    get rows[0].at_css("a")["href"]
+    assert_response :success, "a past event opened from the schedule stays put"
+    assert_includes response.body, "already started"
+  end
+
+  test "two hours after an event in a series starts, its invite moves on to the next event" do
+    _series, past, current, _upcoming = rally_series
+    login_as(@guest)
+    get invite_path(id: past.id)
+    assert_redirected_to invite_path(id: current.id)
+    follow_redirect!
+    assert_includes flash[:notice], "Leg 1 has ended"
+
+    past.update!(start_date: 1.hour.ago)
+    get invite_path(id: past.id)
+    assert_response :success, "still inside the two-hour window"
+    page = Nokogiri::HTML(response.body).at_css("#invite-page")
+    assert_equal (past.start_date + 2.hours).utc.iso8601, page["data-event-invite-move-on-at-value"]
+    assert_equal invite_path(id: current.id), page["data-event-invite-next-url-value"]
+
+    # The last event in a series has nowhere to go.
+    lone = Event.create!(title: "Solo", start_date: 1.day.ago)
+    get invite_path(id: lone.id)
+    assert_response :success
+    assert_nil Nokogiri::HTML(response.body).at_css("#invite-page")["data-event-invite-move-on-at-value"]
+  end
+
+  test "must-join-all series never sign captains up for dates already past" do
+    _series, past, current, upcoming = rally_series(must_join_all: true)
+    @ship.update!(model: "Starfarer Gemini")
+    login_as(@guest)
+    post event_join_path, params: join_params(event: current)
+    assert_equal [current.id, upcoming.id].sort, EventUser.where(user_id: @guest.id).pluck(:event_id).sort
+    assert_not EventUser.exists?(user_id: @guest.id, event_id: past.id)
+  end
+
+  test "captains and crew can't join a past event in a series" do
+    _series, past, _current, _upcoming = rally_series
+    host_ship = join(@host, past)
+    login_as(@guest)
+    post event_join_path, params: join_params(event: past)
+    assert_equal "This event has already started.", flash[:alert]
+    post event_ship_crews_path, params: { event_ship_crew: { event_ship_id: host_ship.id, role: "Engineer", rsi_username: "GuestPilot" } }
+    assert_equal "This event has already started.", flash[:alert]
+    assert_not EventShipCrew.exists?(user_id: @guest.id)
+  end
 end
