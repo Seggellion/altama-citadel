@@ -41,11 +41,11 @@ class EventShipCrewsController < ApplicationController
   )
 
   if @crew_member.save
-    # -------------------------------------------------------------
-    # CHANGED: Redirect back to the page they came from (Referer)
-    # This acts as a page refresh, showing the "Aboard" state.
-    # -------------------------------------------------------------
-    redirect_to back, notice: "Welcome aboard!"
+    # Crew follow their captain to the rest of the series (Codex::SeriesCrew).
+    boarded = Codex::SeriesCrew.board_series!(@crew_member)
+    notice = "Welcome aboard!"
+    notice += " You're also crewing this ship on #{boarded.size} more #{'event'.pluralize(boarded.size)} in the series." if boarded.any?
+    redirect_to back, notice: notice
   else
     respond_to do |format|
       format.turbo_stream do
@@ -83,10 +83,13 @@ end
     # Logic: "If I am the host OR I am the crew member trying to leave"
     if current_user == @host || current_user == @crew_member.user
       
+      # Leaving (or being removed) also applies to the rest of the series still to come.
+      also = Codex::SeriesCrew.leave_series!(@crew_member)
       @crew_member.destroy
-      
+
       # Determine message based on who performed the action
       msg = (current_user == @host) ? "Crew member removed." : "You have left the ship."
+      msg += " That also covers #{also} more #{'event'.pluralize(also)} in the series." if also.positive?
       
       redirect_to request.referer || root_path, notice: msg
     else

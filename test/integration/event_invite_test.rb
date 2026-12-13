@@ -333,6 +333,54 @@ class EventInviteTest < GiveawayIntegrationTestCase
     assert_not EventUser.exists?(user_id: @guest.id, event_id: past.id)
   end
 
+  # ---- Crew follow their captain through the series ----
+
+  def crew_params(ship, role: "Engineer")
+    { event_ship_crew: { event_ship_id: ship.id, role: role, rsi_username: "GuestPilot" } }
+  end
+
+  test "joining a captain's crew boards their ship on every upcoming event in the series" do
+    _series, past, current, upcoming = rally_series(must_join_all: true)
+    past_ship, current_ship, upcoming_ship = [past, current, upcoming].map { |event| join(@host, event) }
+    other = make_user("other", rsi_username: "OtherPilot")
+    EventShipCrew.create!(user: other, event_ship: upcoming_ship, role: "Engineer")
+    login_as(@guest)
+
+    post event_ship_crews_path, params: crew_params(current_ship)
+    assert_includes flash[:notice], "1 more event"
+    assert EventShipCrew.exists?(user_id: @guest.id, event_ship_id: current_ship.id)
+    later = EventShipCrew.find_by(user_id: @guest.id, event_ship_id: upcoming_ship.id)
+    assert later, "follows the captain to the next event"
+    assert_equal "Pilot", later.role, "Engineer is taken there, so the first free role"
+    assert_not EventShipCrew.exists?(user_id: @guest.id, event_ship_id: past_ship.id), "past events are left alone"
+
+    delete event_ship_crew_path(EventShipCrew.find_by(user_id: @guest.id, event_ship_id: current_ship.id))
+    assert_includes flash[:notice], "1 more event"
+    assert_not EventShipCrew.exists?(user_id: @guest.id)
+  end
+
+  test "crew already flying their own ship on a later event stay a captain there" do
+    _series, _past, current, upcoming = rally_series
+    current_ship = join(@host, current)
+    join(@host, upcoming)
+    join(@guest, upcoming, ship_name: "Own Ship")
+    login_as(@guest)
+    post event_ship_crews_path, params: crew_params(current_ship)
+    assert_equal "Welcome aboard!", flash[:notice]
+    assert_equal 1, EventShipCrew.where(user_id: @guest.id).count
+  end
+
+  test "sync_series_crew brings existing crew onto the captain's upcoming series ships" do
+    _series, past, current, upcoming = rally_series(must_join_all: true)
+    past_ship, current_ship, upcoming_ship = [past, current, upcoming].map { |event| join(@host, event) }
+    EventShipCrew.create!(user: @guest, event_ship: past_ship, role: "Pilot")
+
+    created = Codex::SeriesCrew.sync_all!
+    assert_equal [current_ship.id, upcoming_ship.id].sort, created.map(&:event_ship_id).sort
+    assert_equal %w[Pilot Pilot], created.map(&:role)
+    assert_empty Codex::SeriesCrew.sync_all!, "safe to run again"
+  end
+
   test "captains and crew can't join a past event in a series" do
     _series, past, _current, _upcoming = rally_series
     host_ship = join(@host, past)

@@ -138,7 +138,7 @@
                         form: { class: "invite-inline-form", data: { turbo_confirm: "Retire as captain of #{event.title}?#{series_note}#{crew_note}" } } %>
                 <% elsif (membership = EventShipCrew.joins(:event_ship).find_by(event_ships: { event_id: event.id }, user_id: current_user.id)) %>
                   <%= button_to "Leave crew", event_ship_crew_path(membership), method: :delete, class: "w95-btn invite-leave",
-                        form: { class: "invite-inline-form", data: { turbo_confirm: "Leave this crew? You can then sign up again as a captain or on another ship." } } %>
+                        form: { class: "invite-inline-form", data: { turbo_confirm: "Leave this crew?#{' This also takes you off the ship for the rest of the series.' if @invite.series} You can then sign up again as a captain or on another ship." } } %>
                 <% end %>
                 <%= link_to "Open the Citadel", desktop_path, class: "w95-btn w95-btn-default" %>
               </div>
